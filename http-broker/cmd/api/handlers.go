@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -85,42 +86,28 @@ func (app *Config) GetValidateToken(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *Config) GetCheckToken(w http.ResponseWriter, r *http.Request) {
-	cookie, err := r.Cookie("session")
+	rpcResponse, err := app.doAuthGuard(w, r)
+
 	if err != nil {
-		app.writeJSON(w, http.StatusUnauthorized, jsonValidationResponse{
-			Error:   true,
-			Message: "No session cookie found",
-			Data:    nil,
-		})
+		log.Println("While validating user token, ", err)
 		return
 	}
 
-	jwt := cookie.Value
-	if jwt == "" {
-		app.writeJSON(w, http.StatusUnauthorized, jsonValidationResponse{
-			Error:   true,
-			Message: "Session cookie is empty",
-			Data:    nil,
-		})
-		return
-	}
+	app.writeJSON(w, http.StatusOK, jsonValidationResponse{
+		Error:   false,
+		Message: "JWT is valid",
+		Data:    rpcResponse,
+	})
+}
 
-	rpcResponse, err := RPCRequestJWTValidation(jwt)
+func (app *Config) GetMyProfile(w http.ResponseWriter, r *http.Request) {
+	rpcResponse, err := app.doAuthGuard(w, r)
+
 	if err != nil {
-		app.writeJSON(w, http.StatusInternalServerError, jsonValidationResponse{
-			Error:   true,
-			Message: "Error validating token",
-		})
+		log.Println("While validating user token, ", err)
 		return
 	}
-	if !rpcResponse.Valid {
-		app.writeJSON(w, http.StatusUnauthorized, jsonValidationResponse{
-			Error:   false,
-			Message: "JWT is invalid",
-			Data:    rpcResponse,
-		})
 
-	}
 	app.writeJSON(w, http.StatusOK, jsonValidationResponse{
 		Error:   false,
 		Message: "JWT is valid",
@@ -134,4 +121,45 @@ func (app *Config) Root(w http.ResponseWriter, r *http.Request) {
 		Message: "Welcome to the profile broker API",
 		Data:    nil,
 	})
+}
+
+func (app *Config) doAuthGuard(w http.ResponseWriter, r *http.Request) (*RPCJWTValidationResponse, error) {
+	cookie, err := r.Cookie("session")
+	if err != nil {
+		app.writeJSON(w, http.StatusUnauthorized, jsonValidationResponse{
+			Error:   true,
+			Message: "No session cookie found",
+			Data:    nil,
+		})
+		return nil, err
+	}
+
+	jwt := cookie.Value
+	if jwt == "" {
+		app.writeJSON(w, http.StatusUnauthorized, jsonValidationResponse{
+			Error:   true,
+			Message: "Session cookie is empty",
+			Data:    nil,
+		})
+		return nil, err
+	}
+
+	rpcResponse, err := RPCRequestJWTValidation(jwt)
+	if err != nil {
+		app.writeJSON(w, http.StatusInternalServerError, jsonValidationResponse{
+			Error:   true,
+			Message: "Error validating token",
+		})
+		return nil, err
+	}
+	if !rpcResponse.Valid {
+		app.writeJSON(w, http.StatusUnauthorized, jsonValidationResponse{
+			Error:   false,
+			Message: "JWT is invalid",
+			Data:    rpcResponse,
+		})
+		return nil, err
+	}
+
+	return &rpcResponse, nil
 }
