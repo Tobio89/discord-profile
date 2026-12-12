@@ -1,4 +1,4 @@
-import { component$, useVisibleTask$ } from "@builder.io/qwik";
+import { component$ } from "@builder.io/qwik";
 import { routeLoader$, type DocumentHead } from "@builder.io/qwik-city";
 
 type ProfileResponse = {
@@ -36,13 +36,8 @@ export const useProfileData = routeLoader$(async (request) => {
 });
 
 export default component$(() => {
-  console.log("dashhhh");
   const myProfileData = useProfileData();
   console.log("myProfileData", myProfileData);
-
-  useVisibleTask$(() => {
-    console.log("myProfileData", myProfileData.value.username);
-  });
 
   return (
     <>
