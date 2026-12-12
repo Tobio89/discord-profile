@@ -13,6 +13,16 @@ type jsonValidationResponse struct {
 	Data    any    `json:"data,omitempty"`
 }
 
+type myProfileDTO struct {
+	Username string `json:"username"`
+}
+
+type myProfileResponse struct {
+	Error   bool         `json:"error"`
+	Message string       `json:"message"`
+	Data    myProfileDTO `json:"data,omitempty"`
+}
+
 func (app *Config) PostValidateToken(w http.ResponseWriter, r *http.Request) {
 	token := chi.URLParam(r, "token")
 	if token == "" {
@@ -101,17 +111,19 @@ func (app *Config) GetCheckToken(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *Config) GetMyProfile(w http.ResponseWriter, r *http.Request) {
-	rpcResponse, err := app.doAuthGuard(w, r)
+	_, err := app.doAuthGuard(w, r)
 
 	if err != nil {
 		log.Println("While validating user token, ", err)
 		return
 	}
 
-	app.writeJSON(w, http.StatusOK, jsonValidationResponse{
+	app.writeJSON(w, http.StatusOK, myProfileResponse{
 		Error:   false,
-		Message: "JWT is valid",
-		Data:    rpcResponse,
+		Message: "User profile details",
+		Data: myProfileDTO{
+			Username: "not sure yet",
+		},
 	})
 }
 
