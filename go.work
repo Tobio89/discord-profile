@@ -5,6 +5,6 @@ use (
 	./discord-bot
 	./http-broker
 	./lib/rpc-contracts
-	./profile-broker
+	./rpc-broker
 	./userdata-service
 )

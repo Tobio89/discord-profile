@@ -21,7 +21,7 @@ type RPCSignupPayload = rpccontracts.SignupPayload
 type RPCSignupResponse = rpccontracts.SignupResponse
 
 func DialRPCServer() (*rpc.Client, error) {
-	client, err := rpc.Dial("tcp", "profile-broker:5001")
+	client, err := rpc.Dial("tcp", "rpc-broker:5001")
 	if err != nil {
 		return nil, err
 	}

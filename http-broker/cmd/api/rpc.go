@@ -12,8 +12,14 @@ type RPCTokenCheckResponse = rpccontracts.TokenCheckResponse
 type RPCJWTValidationPayload = rpccontracts.JWTValidationPayload
 type RPCJWTValidationResponse = rpccontracts.JWTValidationResponse
 
-func DialRPCServer() (*rpc.Client, error) {
-	client, err := rpc.Dial("tcp", "auth-service:5001")
+type RPCMyProfilePayload = rpccontracts.UserMyProfilePayload
+type RPCMyProfileResponse = rpccontracts.UserMyProfileResponse
+
+const authServiceAddress = "auth-service:5001"
+const userdataServiceAddress = "userdata-service:5005"
+
+func DialRPCServer(rpcAddress string) (*rpc.Client, error) {
+	client, err := rpc.Dial("tcp", rpcAddress)
 	if err != nil {
 		return nil, err
 	}
@@ -23,7 +29,7 @@ func DialRPCServer() (*rpc.Client, error) {
 }
 
 func RPCRequestTokenValidation(rawToken string) (result RPCTokenCheckResponse, err error) {
-	client, err := DialRPCServer()
+	client, err := DialRPCServer(authServiceAddress)
 	if err != nil {
 		log.Println("while dialing RPC server: ", err)
 		return rpccontracts.TokenCheckResponse{UserID: "", Message: "error validating token"}, err
@@ -47,7 +53,7 @@ func RPCRequestTokenValidation(rawToken string) (result RPCTokenCheckResponse, e
 }
 
 func RPCRequestJWTValidation(jwt string) (result RPCJWTValidationResponse, err error) {
-	client, err := DialRPCServer()
+	client, err := DialRPCServer(authServiceAddress)
 	if err != nil {
 		log.Println("while dialing RPC server: ", err)
 		return RPCJWTValidationResponse{UserID: "", Valid: false, Message: "failed to dial RPC"}, err
@@ -70,4 +76,8 @@ func RPCRequestJWTValidation(jwt string) (result RPCJWTValidationResponse, err e
 	log.Println("response from RPC: ", result)
 
 	return result, nil
+}
+
+func RPCRequestGetMyProfile(userId string) (result RPCMyProfileResponse, err error) {
+
 }

@@ -8,7 +8,6 @@ import (
 )
 
 const authServiceAddress = "auth-service:5001"
-const userdataServiceAddress = "userdata-service:5005"
 
 type RPCServer struct{}
 
@@ -22,9 +21,6 @@ type RPCSignupResponse = rpccontracts.SignupResponse
 
 type RPCTokenCheckPayload = rpccontracts.TokenCheckPayload
 type RPCTokenCheckResponse = rpccontracts.TokenCheckResponse
-
-type RPCMyProfilePayload = rpccontracts.UserMyProfilePayload
-type RPCMyProfileResponse = rpccontracts.UserMyProfileResponse
 
 type RPCService struct {
 	address string
@@ -177,46 +173,6 @@ func RPCRequestTokenValidation(rawToken string) (result string, err error) {
 	if err != nil {
 		log.Println("while calling RPC: ", err)
 		return "", err
-	}
-
-	log.Println("response from RPC: ", result)
-
-	return result, nil
-}
-
-// Userdata RPC Endpoints
-func (r *RPCServer) GetMyProfile(payload RPCMyProfilePayload, resp *RPCMyProfileResponse) error {
-	log.Println("broker: received login request for user:", payload.UserID)
-
-	response, err := RPCRequestGetMyProfile(payload)
-	if err != nil {
-		log.Println("error while requesting login:", err)
-	}
-
-	*resp = response
-
-	return nil
-
-}
-
-// Userdata service handlers
-func RPCRequestGetMyProfile(profileReq RPCMyProfilePayload) (result RPCMyProfileResponse, err error) {
-	client, err := DialRPCServer(userdataServiceAddress)
-	if err != nil {
-		log.Println("while dialing RPC server: ", err)
-		return RPCMyProfileResponse{}, err
-	}
-
-	payload := RPCMyProfilePayload{
-		UserID: profileReq.UserID,
-	}
-
-	err = client.Call("RPCServer.GetMyProfile", payload, &result)
-	if err != nil {
-		log.Println("while calling RPC: ", err)
-		return RPCMyProfileResponse{
-			Username: "",
-		}, err
 	}
 
 	log.Println("response from RPC: ", result)

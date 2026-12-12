@@ -1,5 +1,5 @@
 BOT_BINARY=discord-bot
-BROKER_BINARY=profile-broker
+RPC_BROKER_BINARY=rpc-broker
 HTTP_BROKER_BINARY=http-broker
 AUTH_BINARY=auth-service
 USERDATA_BINARY=userdata-service
@@ -11,8 +11,8 @@ build_bot_mac:
 	echo "Done!"
 
 build_broker_mac:
-	@echo "Building broker for Mac..."
-	cd ./profile-broker && go build -o ./dist/$(BROKER_BINARY)-mac ./cmd/api
+	@echo "Building rpc broker for Mac..."
+	cd ./rpc-broker && go build -o ./dist/$(RPC_BROKER_BINARY)-mac ./cmd/api
 	echo "Done!"
 
 build_http_broker_mac:
@@ -33,7 +33,7 @@ build_bot:
 
 build_broker:
 	@echo "Building broker for Docker..."
-	cd ./profile-broker && env GOOS=linux CGO_ENABLED=0 go build -o ./dist/$(BROKER_BINARY) ./cmd/api
+	cd ./rpc-broker && env GOOS=linux CGO_ENABLED=0 go build -o ./dist/$(BROKER_BINARY) ./cmd/api
 	@echo "Done!"
 
 build_http_broker:

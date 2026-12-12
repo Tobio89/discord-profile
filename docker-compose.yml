@@ -12,10 +12,10 @@ services:
     env_file:
       - ./discord-bot/dev.env
 
-  profile-broker:
+  rpc-broker:
     build:
-      context: ./profile-broker
-      dockerfile: ./broker.dockerfile
+      context: ./rpc-broker
+      dockerfile: ./rpc-broker.dockerfile
     restart: always
 
     deploy:
