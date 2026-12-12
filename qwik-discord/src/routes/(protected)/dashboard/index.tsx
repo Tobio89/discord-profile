@@ -1,7 +1,36 @@
 import { component$ } from "@builder.io/qwik";
-import { type DocumentHead } from "@builder.io/qwik-city";
+import { routeLoader$, type DocumentHead } from "@builder.io/qwik-city";
+
+export const useProfileData = routeLoader$(async (request) => {
+  const session = request.cookie.get("session")?.value;
+
+  if (!session) {
+    throw request.redirect(302, "/login?error=missing-token");
+  }
+
+  const response = await fetch("http://localhost:4455/me/profile", {
+    headers: {
+      Cookie: `session=${session}`,
+    },
+  });
+  if (!response.ok) {
+    try {
+      const data = await response.json();
+      console.log("response JSON", data);
+    } catch (e) {
+      console.log("e while reading JSON", e);
+    }
+    throw request.error(500, "Failed to fetch user data");
+  }
+
+  const data = await response.json();
+  return data;
+});
 
 export default component$(() => {
+  const myProfileData = useProfileData();
+  console.log("myProfileData", myProfileData);
+
   return (
     <>
       <nav class="nav-bar">
