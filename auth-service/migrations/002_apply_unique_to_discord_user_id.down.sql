@@ -1,0 +1,2 @@
+ALTER TABLE users
+DROP CONSTRAINT users_discord_user_id_unique;
