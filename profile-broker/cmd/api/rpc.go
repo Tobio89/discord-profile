@@ -7,16 +7,30 @@ import (
 	rpccontracts "discord-profile/lib/rpc-contracts"
 )
 
+const authServiceAddress = "auth-service:5001"
+const userdataServiceAddress = "userdata-service:5005"
+
 type RPCServer struct{}
 
 type RPCPayload = rpccontracts.Payload
+
 type RPCLoginPayload = rpccontracts.LoginPayload
 type RPCLoginResponse = rpccontracts.LoginResponse
+
 type RPCSignupPayload = rpccontracts.SignupPayload
 type RPCSignupResponse = rpccontracts.SignupResponse
+
 type RPCTokenCheckPayload = rpccontracts.TokenCheckPayload
 type RPCTokenCheckResponse = rpccontracts.TokenCheckResponse
 
+type RPCMyProfilePayload = rpccontracts.UserMyProfilePayload
+type RPCMyProfileResponse = rpccontracts.UserMyProfileResponse
+
+type RPCService struct {
+	address string
+}
+
+// deprecated
 func MakeRPCCall(username string) (result string) {
 	client, err := rpc.Dial("tcp", "auth-service:5001")
 	if err != nil {
@@ -42,8 +56,8 @@ func MakeRPCCall(username string) (result string) {
 
 }
 
-func DialRPCServer() (*rpc.Client, error) {
-	client, err := rpc.Dial("tcp", "auth-service:5001")
+func DialRPCServer(rpcAddress string) (*rpc.Client, error) {
+	client, err := rpc.Dial("tcp", rpcAddress)
 	if err != nil {
 		return nil, err
 	}
@@ -52,6 +66,7 @@ func DialRPCServer() (*rpc.Client, error) {
 
 }
 
+// Auth Service RPC Endpoints
 func (r *RPCServer) LogInfo(payload RPCPayload, resp *string) error {
 
 	log.Println("broker: received request from: ", payload.User)
@@ -92,8 +107,9 @@ func (r *RPCServer) RequestSignup(payload RPCSignupPayload, resp *RPCSignupRespo
 
 }
 
+// Auth Service Handlers
 func RPCRequestLogin(loginReq RPCLoginPayload) (result RPCLoginResponse, err error) {
-	client, err := DialRPCServer()
+	client, err := DialRPCServer(authServiceAddress)
 	if err != nil {
 		log.Println("while dialing RPC server: ", err)
 		return RPCLoginResponse{}, err
@@ -121,7 +137,7 @@ func RPCRequestLogin(loginReq RPCLoginPayload) (result RPCLoginResponse, err err
 }
 
 func RPCRequestSignup(signupReq RPCSignupPayload) (result RPCSignupResponse, err error) {
-	client, err := DialRPCServer()
+	client, err := DialRPCServer(authServiceAddress)
 	if err != nil {
 		log.Println("while dialing RPC server: ", err)
 		return RPCSignupResponse{}, err
@@ -145,7 +161,7 @@ func RPCRequestSignup(signupReq RPCSignupPayload) (result RPCSignupResponse, err
 }
 
 func RPCRequestTokenValidation(rawToken string) (result string, err error) {
-	client, err := DialRPCServer()
+	client, err := DialRPCServer(authServiceAddress)
 	if err != nil {
 		log.Println("while dialing RPC server: ", err)
 		return "", err
@@ -161,6 +177,46 @@ func RPCRequestTokenValidation(rawToken string) (result string, err error) {
 	if err != nil {
 		log.Println("while calling RPC: ", err)
 		return "", err
+	}
+
+	log.Println("response from RPC: ", result)
+
+	return result, nil
+}
+
+// Userdata RPC Endpoints
+func (r *RPCServer) GetMyProfile(payload RPCMyProfilePayload, resp *RPCMyProfileResponse) error {
+	log.Println("broker: received login request for user:", payload.UserID)
+
+	response, err := RPCRequestGetMyProfile(payload)
+	if err != nil {
+		log.Println("error while requesting login:", err)
+	}
+
+	*resp = response
+
+	return nil
+
+}
+
+// Userdata service handlers
+func RPCRequestGetMyProfile(profileReq RPCMyProfilePayload) (result RPCMyProfileResponse, err error) {
+	client, err := DialRPCServer(userdataServiceAddress)
+	if err != nil {
+		log.Println("while dialing RPC server: ", err)
+		return RPCMyProfileResponse{}, err
+	}
+
+	payload := RPCMyProfilePayload{
+		UserID: profileReq.UserID,
+	}
+
+	err = client.Call("RPCServer.GetMyProfile", payload, &result)
+	if err != nil {
+		log.Println("while calling RPC: ", err)
+		return RPCMyProfileResponse{
+			Username: "",
+		}, err
 	}
 
 	log.Println("response from RPC: ", result)

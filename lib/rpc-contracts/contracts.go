@@ -47,3 +47,11 @@ type JWTValidationResponse struct {
 	UserID  string
 	Message string
 }
+
+type UserMyProfilePayload struct {
+	UserID string
+}
+
+type UserMyProfileResponse struct {
+	Username string
+}
