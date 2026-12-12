@@ -33,7 +33,7 @@ build_bot:
 
 build_broker:
 	@echo "Building broker for Docker..."
-	cd ./rpc-broker && env GOOS=linux CGO_ENABLED=0 go build -o ./dist/$(BROKER_BINARY) ./cmd/api
+	cd ./rpc-broker && env GOOS=linux CGO_ENABLED=0 go build -o ./dist/$(RPC_BROKER_BINARY) ./cmd/api
 	@echo "Done!"
 
 build_http_broker:
@@ -55,7 +55,7 @@ run_qwik:
 	@echo "Starting front end app"
 	cd ./qwik-discord && pnpm install && pnpm start
 
-up_build: build_bot build_broker build_auth build_http_broker
+up_build: build_bot build_broker build_auth build_userdata build_http_broker
 	@echo "Stopping and removing existing containers..."
 	docker compose down
 	@echo "Starting new containers with the latest builds..."
