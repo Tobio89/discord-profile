@@ -2,6 +2,7 @@ BOT_BINARY=discord-bot
 BROKER_BINARY=profile-broker
 HTTP_BROKER_BINARY=http-broker
 AUTH_BINARY=auth-service
+USERDATA_BINARY=userdata-service
 
 ## Build the bot for running locally on Mac`
 build_bot_mac:
@@ -43,6 +44,11 @@ build_http_broker:
 build_auth:
 	@echo "Building auth for Docker..."
 	cd ./auth-service && env GOOS=linux CGO_ENABLED=0 go build -o ./dist/$(AUTH_BINARY) ./cmd/api
+	@echo "Done!"
+
+build_userdata:
+	@echo "Building userdata service for Docker..."
+	cd ./userdata-service && env GOOS=linux CGO_ENABLED=0 go build -o ./dist/$(USERDATA_BINARY) ./cmd/api
 	@echo "Done!"
 
 run_qwik:

@@ -3,7 +3,8 @@ go 1.25.4
 use (
 	./auth-service
 	./discord-bot
+	./http-broker
 	./lib/rpc-contracts
 	./profile-broker
-	./http-broker
+	./userdata-service
 )

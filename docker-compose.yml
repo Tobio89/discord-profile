@@ -44,6 +44,16 @@ services:
     env_file:
       - ./auth-service/dev.env
       - ./secrets.env
+  userdata-service:
+    build:
+      context: ./userdata-service
+      dockerfile: ./userdata.dockerfile
+    restart: always
+    deploy:
+      mode: replicated
+      replicas: 1
+    env_file:
+      - ./userdata-service/dev.env
 
   postgres:
     image: 'postgres:14.2'
