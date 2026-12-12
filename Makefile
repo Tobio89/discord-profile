@@ -49,7 +49,7 @@ run_qwik:
 	@echo "Starting front end app"
 	cd ./qwik-discord && pnpm install && pnpm start
 
-up_build: build_bot build_broker build_auth build_http_broker run_qwik
+up_build: build_bot build_broker build_auth build_http_broker
 	@echo "Stopping and removing existing containers..."
 	docker compose down
 	@echo "Starting new containers with the latest builds..."
