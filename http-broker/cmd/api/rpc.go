@@ -79,5 +79,25 @@ func RPCRequestJWTValidation(jwt string) (result RPCJWTValidationResponse, err e
 }
 
 func RPCRequestGetMyProfile(userId string) (result RPCMyProfileResponse, err error) {
+	client, err := DialRPCServer(userdataServiceAddress)
+	if err != nil {
+		log.Println("while dialing RPC server: ", err)
+		return RPCMyProfileResponse{Username: ""}, err
+	}
 
+	payload := RPCMyProfilePayload{
+		UserID: userId,
+	}
+
+	err = client.Call("RPCServer.GetMyProfile", payload, &result)
+	if err != nil {
+		log.Println("while calling RPC: ", err)
+		return RPCMyProfileResponse{
+			Username: "",
+		}, err
+	}
+
+	log.Println("response from RPC: ", result)
+
+	return result, nil
 }

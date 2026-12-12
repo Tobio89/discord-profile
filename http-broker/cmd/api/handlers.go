@@ -114,7 +114,30 @@ func (app *Config) GetMyProfile(w http.ResponseWriter, r *http.Request) {
 	_, err := app.doAuthGuard(w, r)
 
 	if err != nil {
-		log.Println("While validating user token, ", err)
+		log.Println("While getting profile data, ", err)
+		return
+	}
+
+	userId := chi.URLParam(r, "userId")
+	if userId == "" {
+		app.writeJSON(w, http.StatusBadRequest, jsonValidationResponse{
+			Error:   true,
+			Message: "missing userId",
+		})
+		return
+	}
+
+	rpcResponse, err := RPCRequestGetMyProfile(userId)
+
+	if err != nil {
+		log.Println("While getting profile data, ", err)
+		app.writeJSON(w, http.StatusBadRequest, myProfileResponse{
+			Error:   true,
+			Message: "Could not get user details",
+			Data: myProfileDTO{
+				Username: "not sure yet",
+			},
+		})
 		return
 	}
 
@@ -122,7 +145,7 @@ func (app *Config) GetMyProfile(w http.ResponseWriter, r *http.Request) {
 		Error:   false,
 		Message: "User profile details",
 		Data: myProfileDTO{
-			Username: "not sure yet",
+			Username: rpcResponse.Username,
 		},
 	})
 }
