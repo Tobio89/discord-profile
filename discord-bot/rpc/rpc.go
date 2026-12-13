@@ -8,17 +8,18 @@ import (
 )
 
 type RPCPayload = rpccontracts.Payload
+
 type RPCLoginPayload = rpccontracts.LoginPayload
 type RPCLoginResponse = rpccontracts.LoginResponse
+
+type RPCSignupPayload = rpccontracts.SignupPayload
+type RPCSignupResponse = rpccontracts.SignupResponse
 
 type LoginRequest struct {
 	Username string
 	ID       string
 	Token    string
 }
-
-type RPCSignupPayload = rpccontracts.SignupPayload
-type RPCSignupResponse = rpccontracts.SignupResponse
 
 func DialRPCServer() (*rpc.Client, error) {
 	client, err := rpc.Dial("tcp", "rpc-broker:5001")

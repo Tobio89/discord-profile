@@ -16,9 +16,11 @@ type RPCPayload = rpccontracts.Payload
 
 type RPCLoginPayload = rpccontracts.LoginPayload
 type RPCLoginResponse = rpccontracts.LoginResponse
+type RPCLoginAndProfileResponse = rpccontracts.LoginAndProfileCreationResponse
 
 type RPCSignupPayload = rpccontracts.SignupPayload
 type RPCSignupResponse = rpccontracts.SignupResponse
+type RPCSignupAndProfileResponse = rpccontracts.SignupAndProfileCreationResponse
 
 type RPCTokenCheckPayload = rpccontracts.TokenCheckPayload
 type RPCTokenCheckResponse = rpccontracts.TokenCheckResponse
@@ -78,35 +80,62 @@ func (r *RPCServer) LogInfo(payload RPCPayload, resp *string) error {
 	return nil
 }
 
-func (r *RPCServer) RequestLogin(payload RPCLoginPayload, resp *RPCLoginResponse) error {
+func (r *RPCServer) RequestLogin(payload RPCLoginPayload, resp *RPCLoginAndProfileResponse) error {
 	log.Println("broker: received login request for user:", payload.Username)
 
-	response, err := RPCRequestLogin(payload)
+	// Handle login action
+	loginResponse, err := RPCRequestLogin(payload)
 	if err != nil {
 		log.Println("error while requesting login:", err)
 	}
 
-	// Now handle the profile check
-	// RPCRequestNewProfile
+	// Handle profile existence check
+	createProfilePayload := RPCCreateProfilePayload{
+		Username: payload.Username,
+		ID:       payload.ID,
+	}
 
-	*resp = response
+	profileResponse, err := RPCRequestNewProfile(createProfilePayload)
+
+	result := RPCLoginAndProfileResponse{
+		Success:        loginResponse.Success,
+		Error:          loginResponse.Error,
+		URL:            loginResponse.URL,
+		Message:        loginResponse.Message,
+		ProfileExists:  profileResponse.ProfileExists,
+		ProfileCreated: profileResponse.Created,
+	}
+
+	*resp = result
 
 	return nil
-
 }
 
-func (r *RPCServer) RequestSignup(payload RPCSignupPayload, resp *RPCSignupResponse) error {
+func (r *RPCServer) RequestSignup(payload RPCSignupPayload, resp *RPCSignupAndProfileResponse) error {
 	log.Println("broker: received signup request for user: ", payload.Username)
 
-	response, err := RPCRequestSignup(payload)
+	// Handle signup action
+	signupResponse, err := RPCRequestSignup(payload)
 	if err != nil {
 		log.Println("error while requesting signup: ", err)
 		return err
 	}
+	// Handle profile existence check
+	createProfilePayload := RPCCreateProfilePayload{
+		Username: payload.Username,
+		ID:       payload.ID,
+	}
 
-	// Now handle the profile check
+	profileResponse, err := RPCRequestNewProfile(createProfilePayload)
 
-	*resp = response
+	result := RPCSignupAndProfileResponse{
+		AlreadyExists:  signupResponse.AlreadyExists,
+		Message:        signupResponse.Message,
+		ProfileExists:  profileResponse.ProfileExists,
+		ProfileCreated: profileResponse.Created,
+	}
+
+	*resp = result
 
 	return nil
 
@@ -206,8 +235,8 @@ func RPCRequestNewProfile(loginReq RPCCreateProfilePayload) (result RPCCreatePro
 	if err != nil {
 		log.Println("while calling RPC: ", err)
 		return RPCCreateProfileResponse{
-			Success:       false,
-			AlreadyExists: false,
+			ProfileExists: false,
+			Created:       false,
 		}, err
 	}
 

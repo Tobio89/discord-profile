@@ -17,6 +17,15 @@ type LoginResponse struct {
 	Message string
 }
 
+type LoginAndProfileCreationResponse struct {
+	Success        bool
+	Error          bool
+	URL            string
+	Message        string
+	ProfileExists  bool
+	ProfileCreated bool
+}
+
 type SignupPayload struct {
 	Username string
 	ID       string
@@ -26,6 +35,13 @@ type SignupPayload struct {
 type SignupResponse struct {
 	AlreadyExists bool
 	Message       string
+}
+
+type SignupAndProfileCreationResponse struct {
+	AlreadyExists  bool
+	Message        string
+	ProfileExists  bool
+	ProfileCreated bool
 }
 
 type TokenCheckPayload struct {
@@ -54,8 +70,8 @@ type CreateProfilePayload struct {
 }
 
 type CreateProfileResponse struct {
-	Success       bool
-	AlreadyExists bool
+	ProfileExists bool
+	Created       bool
 }
 
 type UserMyProfilePayload struct {
