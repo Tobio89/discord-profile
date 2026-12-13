@@ -70,8 +70,10 @@ type CreateProfilePayload struct {
 }
 
 type CreateProfileResponse struct {
+	// Profile was successfully retrieved
 	ProfileExists bool
-	Created       bool
+	// Profile was created during this action
+	Created bool
 }
 
 type UserMyProfilePayload struct {

@@ -10,10 +10,10 @@ import (
 type RPCPayload = rpccontracts.Payload
 
 type RPCLoginPayload = rpccontracts.LoginPayload
-type RPCLoginResponse = rpccontracts.LoginResponse
+type RPCLoginAndProfileResponse = rpccontracts.LoginAndProfileCreationResponse
 
 type RPCSignupPayload = rpccontracts.SignupPayload
-type RPCSignupResponse = rpccontracts.SignupResponse
+type RPCSignupAndProfileResponse = rpccontracts.SignupAndProfileCreationResponse
 
 type LoginRequest struct {
 	Username string
@@ -54,17 +54,17 @@ func MakeRPCCall(username string) (result string) {
 
 }
 
-func RPCRequestLogin(loginReq RPCLoginPayload) (result RPCLoginResponse, err error) {
+func RPCRequestLogin(loginReq RPCLoginPayload) (result RPCLoginAndProfileResponse, err error) {
 	client, err := DialRPCServer()
 	if err != nil {
 		log.Println("while dialing RPC server: ", err)
-		return RPCLoginResponse{Success: false, Message: "unable to connect to auth"}, err
+		return RPCLoginAndProfileResponse{Success: false, Message: "unable to connect to auth"}, err
 	}
 
 	err = client.Call("RPCServer.RequestLogin", loginReq, &result)
 	if err != nil {
 		log.Println("while calling RPC: ", err)
-		return RPCLoginResponse{Success: false, Message: "unable to login"}, err
+		return RPCLoginAndProfileResponse{Success: false, Message: "unable to login"}, err
 	}
 
 	log.Println("response from RPC: ", result)
@@ -72,11 +72,11 @@ func RPCRequestLogin(loginReq RPCLoginPayload) (result RPCLoginResponse, err err
 	return result, nil
 }
 
-func RPCRequestSignup(signupReq RPCSignupPayload) (result RPCSignupResponse, err error) {
+func RPCRequestSignup(signupReq RPCSignupPayload) (result RPCSignupAndProfileResponse, err error) {
 	client, err := DialRPCServer()
 	if err != nil {
 		log.Println("while dialing RPC server: ", err)
-		return RPCSignupResponse{}, err
+		return RPCSignupAndProfileResponse{}, err
 	}
 
 	payload := RPCSignupPayload{
@@ -88,7 +88,7 @@ func RPCRequestSignup(signupReq RPCSignupPayload) (result RPCSignupResponse, err
 	err = client.Call("RPCServer.RequestSignup", payload, &result)
 	if err != nil {
 		log.Println("while calling RPC: ", err)
-		return RPCSignupResponse{}, err
+		return RPCSignupAndProfileResponse{}, err
 	}
 
 	log.Println("response from RPC: ", result)
