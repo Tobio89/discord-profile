@@ -8,6 +8,7 @@ type LoginPayload struct {
 	Username string
 	ID       string
 	Token    string
+	Nickname string
 }
 
 type LoginResponse struct {
@@ -30,6 +31,7 @@ type SignupPayload struct {
 	Username string
 	ID       string
 	Token    string
+	Nickname string
 }
 
 type SignupResponse struct {
@@ -67,6 +69,7 @@ type JWTValidationResponse struct {
 type CreateProfilePayload struct {
 	Username string
 	ID       string
+	Nickname string
 }
 
 type CreateProfileResponse struct {

@@ -79,13 +79,7 @@ func RPCRequestSignup(signupReq RPCSignupPayload) (result RPCSignupAndProfileRes
 		return RPCSignupAndProfileResponse{}, err
 	}
 
-	payload := RPCSignupPayload{
-		Username: signupReq.Username,
-		ID:       signupReq.ID,
-		Token:    signupReq.Token,
-	}
-
-	err = client.Call("RPCServer.RequestSignup", payload, &result)
+	err = client.Call("RPCServer.RequestSignup", signupReq, &result)
 	if err != nil {
 		log.Println("while calling RPC: ", err)
 		return RPCSignupAndProfileResponse{}, err

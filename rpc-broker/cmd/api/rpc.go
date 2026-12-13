@@ -28,10 +28,6 @@ type RPCTokenCheckResponse = rpccontracts.TokenCheckResponse
 type RPCCreateProfilePayload = rpccontracts.CreateProfilePayload
 type RPCCreateProfileResponse = rpccontracts.CreateProfileResponse
 
-type RPCService struct {
-	address string
-}
-
 // deprecated
 func MakeRPCCall(username string) (result string) {
 	client, err := rpc.Dial("tcp", "auth-service:5001")
@@ -93,6 +89,7 @@ func (r *RPCServer) RequestLogin(payload RPCLoginPayload, resp *RPCLoginAndProfi
 	createProfilePayload := RPCCreateProfilePayload{
 		Username: payload.Username,
 		ID:       payload.ID,
+		Nickname: payload.Nickname,
 	}
 
 	profileResponse, err := RPCRequestNewProfile(createProfilePayload)
@@ -124,6 +121,7 @@ func (r *RPCServer) RequestSignup(payload RPCSignupPayload, resp *RPCSignupAndPr
 	createProfilePayload := RPCCreateProfilePayload{
 		Username: payload.Username,
 		ID:       payload.ID,
+		Nickname: payload.Nickname,
 	}
 
 	profileResponse, err := RPCRequestNewProfile(createProfilePayload)
@@ -229,6 +227,7 @@ func RPCRequestNewProfile(loginReq RPCCreateProfilePayload) (result RPCCreatePro
 	payload := RPCLoginPayload{
 		Username: loginReq.Username,
 		ID:       loginReq.ID,
+		Nickname: loginReq.Nickname,
 	}
 
 	err = client.Call("RPCServer.CreateProfile", payload, &result)

@@ -26,6 +26,7 @@ func (c *Commands) HandleLoginRequest(i *discordgo.InteractionCreate) {
 		Username: i.Member.User.Username,
 		ID:       i.Member.User.ID,
 		Token:    i.Member.User.Token,
+		Nickname: i.Member.DisplayName(),
 	})
 
 	var content string
@@ -76,6 +77,7 @@ func (c *Commands) HandleSignupRequest(i *discordgo.InteractionCreate) {
 		Username: i.Member.User.Username,
 		ID:       i.Member.User.ID,
 		Token:    i.Member.User.Token,
+		Nickname: i.Member.DisplayName(),
 	})
 
 	var content string

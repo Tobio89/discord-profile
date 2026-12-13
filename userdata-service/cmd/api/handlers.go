@@ -19,6 +19,7 @@ func (app *Config) HandlePutMyProfile(payload RPCCreateProfilePayload, resp *RPC
 	// create this user
 	// we need to make sure we've waited for auth process to occur first
 
+	log.Println("Confirm put profile code runs - nick is ", payload.Nickname)
 	resp = &RPCCreateProfileResponse{
 		ProfileExists: false,
 		Created:       false,
