@@ -48,6 +48,16 @@ type JWTValidationResponse struct {
 	Message string
 }
 
+type CreateProfilePayload struct {
+	Username string
+	ID       string
+}
+
+type CreateProfileResponse struct {
+	Success       bool
+	AlreadyExists bool
+}
+
 type UserMyProfilePayload struct {
 	UserID string
 }

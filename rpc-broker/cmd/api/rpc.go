@@ -8,6 +8,7 @@ import (
 )
 
 const authServiceAddress = "auth-service:5001"
+const userdataServiceAddress = "userdata-service:5005"
 
 type RPCServer struct{}
 
@@ -21,6 +22,9 @@ type RPCSignupResponse = rpccontracts.SignupResponse
 
 type RPCTokenCheckPayload = rpccontracts.TokenCheckPayload
 type RPCTokenCheckResponse = rpccontracts.TokenCheckResponse
+
+type RPCCreateProfilePayload = rpccontracts.CreateProfilePayload
+type RPCCreateProfileResponse = rpccontracts.CreateProfileResponse
 
 type RPCService struct {
 	address string
@@ -82,6 +86,9 @@ func (r *RPCServer) RequestLogin(payload RPCLoginPayload, resp *RPCLoginResponse
 		log.Println("error while requesting login:", err)
 	}
 
+	// Now handle the profile check
+	// RPCRequestNewProfile
+
 	*resp = response
 
 	return nil
@@ -96,6 +103,8 @@ func (r *RPCServer) RequestSignup(payload RPCSignupPayload, resp *RPCSignupRespo
 		log.Println("error while requesting signup: ", err)
 		return err
 	}
+
+	// Now handle the profile check
 
 	*resp = response
 
@@ -173,6 +182,33 @@ func RPCRequestTokenValidation(rawToken string) (result string, err error) {
 	if err != nil {
 		log.Println("while calling RPC: ", err)
 		return "", err
+	}
+
+	log.Println("response from RPC: ", result)
+
+	return result, nil
+}
+
+// Userdata Service Handlers
+func RPCRequestNewProfile(loginReq RPCCreateProfilePayload) (result RPCCreateProfileResponse, err error) {
+	client, err := DialRPCServer(userdataServiceAddress)
+	if err != nil {
+		log.Println("while dialing RPC server: ", err)
+		return RPCCreateProfileResponse{}, err
+	}
+
+	payload := RPCLoginPayload{
+		Username: loginReq.Username,
+		ID:       loginReq.ID,
+	}
+
+	err = client.Call("RPCServer.CreateProfile", payload, &result)
+	if err != nil {
+		log.Println("while calling RPC: ", err)
+		return RPCCreateProfileResponse{
+			Success:       false,
+			AlreadyExists: false,
+		}, err
 	}
 
 	log.Println("response from RPC: ", result)
