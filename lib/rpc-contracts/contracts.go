@@ -1,5 +1,7 @@
 package rpccontracts
 
+import "time"
+
 type Payload struct {
 	User string
 }
@@ -84,5 +86,11 @@ type UserMyProfilePayload struct {
 }
 
 type UserMyProfileResponse struct {
-	Username string
+	Error       bool
+	UserID      string
+	Username    string
+	DiscordNick string
+	Location    string
+	AboutMe     string
+	UpdatedAt   time.Time
 }

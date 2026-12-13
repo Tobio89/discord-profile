@@ -4,6 +4,7 @@ import (
 	rpccontracts "discord-profile/lib/rpc-contracts"
 	"log"
 	"net/rpc"
+	"time"
 )
 
 type RPCTokenCheckPayload = rpccontracts.TokenCheckPayload
@@ -93,7 +94,13 @@ func RPCRequestGetMyProfile(userId string) (result RPCMyProfileResponse, err err
 	if err != nil {
 		log.Println("while calling RPC: ", err)
 		return RPCMyProfileResponse{
-			Username: "",
+			Error:       true,
+			UserID:      "",
+			Username:    "",
+			DiscordNick: "",
+			Location:    "",
+			AboutMe:     "",
+			UpdatedAt:   time.Now(),
 		}, err
 	}
 

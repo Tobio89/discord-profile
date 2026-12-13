@@ -97,3 +97,41 @@ func (u *PostgresRepository) CreateOrUpdateNewProfile(newProfile CreateProfileRe
 	}
 
 }
+
+// Creates a new profile in the database, or updates the nickname field
+// Does not modify any other field.
+func (u *PostgresRepository) GetMyProfile(userID string) (Profile, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
+	defer cancel()
+
+	result := Profile{}
+	stmt := `
+		SELECT user_id, username,
+			COALESCE(discord_nick, ''),
+			COALESCE(location, ''),
+			COALESCE(about_me, ''),
+			updated_at
+		FROM user_profiles
+		WHERE user_id = $1;
+	`
+
+	err := u.Conn.QueryRowContext(ctx, stmt, userID).Scan(
+		&result.UserID,
+		&result.Username,
+		&result.DiscordNick,
+		&result.Location,
+		&result.AboutMe,
+		&result.UpdatedAt,
+	)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return result, fmt.Errorf("No user matching %w", userID)
+	}
+
+	if err != nil {
+		return result, fmt.Errorf("Error while finding user profile: %w", err)
+	}
+
+	return result, nil
+
+}

@@ -111,15 +111,15 @@ func (app *Config) GetCheckToken(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *Config) GetMyProfile(w http.ResponseWriter, r *http.Request) {
-	_, err := app.doAuthGuard(w, r)
+	authResult, err := app.doAuthGuard(w, r)
 
 	if err != nil {
 		log.Println("While getting profile data, ", err)
 		return
 	}
 
-	userId := chi.URLParam(r, "userId")
-	if userId == "" {
+	// userId := chi.URLParam(r, "userId")
+	if authResult.UserID == "" {
 		app.writeJSON(w, http.StatusBadRequest, jsonValidationResponse{
 			Error:   true,
 			Message: "missing userId",
@@ -127,7 +127,7 @@ func (app *Config) GetMyProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rpcResponse, err := RPCRequestGetMyProfile(userId)
+	rpcResponse, err := RPCRequestGetMyProfile(authResult.UserID)
 
 	if err != nil {
 		log.Println("While getting profile data, ", err)
