@@ -1,7 +1,10 @@
 package data
 
 import (
+	"context"
 	"database/sql"
+	"errors"
+	"fmt"
 	"time"
 )
 
@@ -21,19 +24,76 @@ func NewPostgresRepository(conn *sql.DB) *PostgresRepository {
 	}
 }
 
-// New is the function used to create an instance of the data package. It returns the type
-// Model, which embeds all the types we want to be available to our application.
-// func New(dbPool *sql.DB) Models {
-// 	db = dbPool
+// DB Models
+type Profile struct {
+	UserID      string    `json:"user_id"`
+	Username    string    `json:"username"`
+	DiscordNick string    `json:"discord_nick"`
+	Location    string    `json:"location"`
+	AboutMe     string    `json:"about_me"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
 
-// 	return Models{
-// 		User: User{},
-// 	}
-// }
+// Request DTOs
+type CreateProfileRequest struct {
+	UserID      string
+	Username    string
+	DiscordNick string
+}
+type CreateProfileResult struct {
+	Created bool
+	Updated bool
+}
 
-// Models is the type for this package. Note that any model that is included as a member
-// in this type is available to us throughout the application, anywhere that the
-// app variable is used, provided that the model is also added in the New function.
-// type Models struct {
-// 	User User
-// }
+// Creates a new profile in the database, or updates the nickname field
+// Does not modify any other field.
+func (u *PostgresRepository) CreateOrUpdateNewProfile(newProfile CreateProfileRequest) (CreateProfileResult, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
+	defer cancel()
+
+	var wasInserted bool
+	result := CreateProfileResult{}
+	stmt := `
+		INSERT INTO user_profiles (
+				user_id,
+				username,
+				discord_nick
+		)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (user_id)
+		DO UPDATE SET
+				discord_nick = EXCLUDED.discord_nick
+		WHERE user_profiles.discord_nick IS DISTINCT FROM EXCLUDED.discord_nick
+		RETURNING (xmax = 0) AS was_inserted;
+	`
+
+	err := u.Conn.QueryRowContext(ctx, stmt,
+		newProfile.UserID,
+		newProfile.Username,
+		newProfile.DiscordNick,
+	).Scan(&wasInserted)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		// Profile existed and discord_nick was unchanged.
+		result.Created = false
+		result.Updated = false
+		return result, nil
+	}
+
+	if err != nil {
+		return result, fmt.Errorf("upsert user profile: %w", err)
+	}
+
+	if wasInserted {
+		// New profile
+		result.Created = true
+		result.Updated = false
+		return result, nil
+	} else {
+		// Existing profile updated.
+		result.Created = false
+		result.Updated = true
+		return result, nil
+	}
+
+}
