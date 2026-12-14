@@ -43,6 +43,7 @@ export default component$(() => {
     <>
       <nav class="nav-bar">
         <a href="/">Home</a>
+        <a href="/dashboard">Dashboard</a>
       </nav>
       <main class="container">
         <h1>Discord Profile: User Page</h1>
