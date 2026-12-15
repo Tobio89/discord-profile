@@ -43,7 +43,7 @@ type SignupResponse struct {
 }
 
 type ValidateRequest struct {
-	rawToken string
+	RawToken string
 }
 
 type ValidateResponse struct {
@@ -131,12 +131,12 @@ func (au *Auth) ValidateToken(request ValidateRequest) (ValidateResponse, error)
 	}
 
 	payload := rpccontracts.JWTValidationPayload{
-		Token: request.rawToken,
+		Token: request.RawToken,
 	}
 
 	result := rpccontracts.JWTValidationResponse{}
 
-	err = client.Call("RPCServer.RequestSignup", payload, &result)
+	err = client.Call("RPCServer.ValidateJWT", payload, &result)
 	if err != nil {
 		log.Println("while calling RPC: ", err)
 		return ValidateResponse{}, err
