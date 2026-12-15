@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 
+	"discord-profile/auth-service/cmd/api/auth"
 	rpccontracts "discord-profile/lib/rpc-contracts"
 )
 
@@ -15,8 +16,8 @@ type RPCSignupPayload = rpccontracts.SignupPayload
 type RPCSignupResponse = rpccontracts.SignupResponse
 type RPCTokenCheckPayload = rpccontracts.TokenCheckPayload
 type RPCTokenCheckResponse = rpccontracts.TokenCheckResponse
-type JWTValidationPayload = rpccontracts.JWTValidationPayload
-type JWTValidationResponse = rpccontracts.JWTValidationResponse
+type RPCJWTValidationPayload = rpccontracts.JWTValidationPayload
+type RPCJWTValidationResponse = rpccontracts.JWTValidationResponse
 
 func (r *RPCServer) GetLoginURL(payload RPCPayload, resp *string) error {
 
@@ -28,17 +29,72 @@ func (r *RPCServer) GetLoginURL(payload RPCPayload, resp *string) error {
 }
 
 func (r *RPCServer) RequestLogin(payload RPCLoginPayload, resp *RPCLoginResponse) error {
-	return app.HandleLoginRequest(payload, resp)
+	loginPayload := auth.LoginPayload{
+		Username: payload.Username,
+		ID:       payload.ID,
+		Token:    payload.Token,
+		Nickname: payload.Nickname,
+	}
+
+	response, err := app.AuthService.DoLogin(loginPayload)
+
+	*resp = RPCLoginResponse{
+		Success: response.Success,
+		Error:   response.Error,
+		URL:     response.URL,
+		Message: response.Message,
+	}
+
+	return err
 }
 
 func (r *RPCServer) RequestSignup(payload RPCSignupPayload, resp *RPCSignupResponse) error {
-	return app.HandleSignupRequest(payload, resp)
+	signupPayload := auth.SignupPayload{
+		Username: payload.Username,
+		ID:       payload.ID,
+		Token:    payload.Token,
+		Nickname: payload.Nickname,
+	}
+
+	response, err := app.AuthService.DoSignup(signupPayload)
+
+	*resp = RPCSignupResponse{
+		AlreadyExists: response.AlreadyExists,
+		Message:       response.Message,
+	}
+
+	return err
+
 }
 
 func (r *RPCServer) CheckToken(payload RPCTokenCheckPayload, resp *RPCTokenCheckResponse) error {
-	return app.HandleTokenCheckRequest(payload, resp)
+	tokenCheckPayload := auth.TokenCheckPayload{
+		Token: payload.Token,
+	}
+
+	response, err := app.AuthService.DoLoginTokenCheck(tokenCheckPayload)
+
+	*resp = RPCTokenCheckResponse{
+		UserID:  response.UserID,
+		Message: response.Message,
+		JWT:     response.JWT,
+	}
+
+	return err
 }
 
-func (r *RPCServer) ValidateJWT(payload JWTValidationPayload, resp *JWTValidationResponse) error {
-	return app.HandleJWTValidationRequest(payload, resp)
+func (r *RPCServer) ValidateJWT(payload RPCJWTValidationPayload, resp *RPCJWTValidationResponse) error {
+	jwtValidationPayload := auth.JWTValidationPayload{
+		Token: payload.Token,
+	}
+
+	response, err := app.AuthService.DoJWTValidation(jwtValidationPayload)
+
+	*resp = RPCJWTValidationResponse{
+		Valid:   response.Valid,
+		UserID:  response.UserID,
+		Message: response.Message,
+	}
+
+	return err
 }

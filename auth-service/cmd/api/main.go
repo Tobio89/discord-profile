@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"discord-profile/auth-service/cmd/api/auth"
 	"discord-profile/auth-service/data"
 	"fmt"
 	"log"
@@ -23,6 +24,7 @@ var connectionRetryCount int64
 
 type Config struct {
 	Repo        data.Repository
+	AuthService auth.AuthProvider
 	TokenPepper string
 	JWTKey      string
 }
@@ -50,6 +52,7 @@ func main() {
 	}
 
 	app.setupRepo(dbConnection)
+	app.setupAuth()
 
 	err := rpc.Register(new(RPCServer))
 	if err != nil {
@@ -131,4 +134,9 @@ func connectToDB() *sql.DB {
 func (app *Config) setupRepo(conn *sql.DB) {
 	db := data.NewPostgresRepository(conn)
 	app.Repo = db
+}
+
+func (app *Config) setupAuth() {
+	auth := auth.NewAuthService(app.Repo, app.TokenPepper, app.JWTKey)
+	app.AuthService = auth
 }
