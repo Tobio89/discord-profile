@@ -52,7 +52,7 @@ type ValidateResponse struct {
 	Message string
 }
 
-func NewAuthGateway(adaptor adaptor.RPCAdaptor) *Auth {
+func NewGateway(adaptor adaptor.RPCAdaptor) *Auth {
 	return &Auth{
 		Adaptor: adaptor,
 	}
