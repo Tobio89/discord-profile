@@ -54,7 +54,7 @@ func (b *Broker) Login(username, id, token, nickname string) (LoginResult, error
 		return LoginResult{}, err
 	}
 
-	if loginResponse.Success || loginResponse.Error {
+	if !loginResponse.Success || loginResponse.Error {
 		log.Println("login failed")
 		return LoginResult{
 			Success: loginResponse.Success,
@@ -71,7 +71,7 @@ func (b *Broker) Login(username, id, token, nickname string) (LoginResult, error
 		Nickname: nickname,
 	}
 
-	profileResponse, err := b.Userdata.NewProfile(createProfilePayload)
+	profileResponse, err := b.Userdata.SyncProfile(createProfilePayload)
 
 	if err != nil {
 		return LoginResult{}, err
@@ -110,7 +110,7 @@ func (b *Broker) Signup(username, id, token, nickname string) (SignupResult, err
 		Nickname: nickname,
 	}
 
-	profileResponse, err := b.Userdata.NewProfile(createProfilePayload)
+	profileResponse, err := b.Userdata.SyncProfile(createProfilePayload)
 	if err != nil {
 		return SignupResult{}, err
 	}

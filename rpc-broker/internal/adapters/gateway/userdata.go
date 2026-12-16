@@ -16,7 +16,7 @@ func NewUserdataGateway(adaptor RPCAdaptor) *Userdata {
 	}
 }
 
-func (u *Userdata) NewProfile(request ports.NewProfileRequest) (ports.NewProfileResponse, error) {
+func (u *Userdata) SyncProfile(request ports.NewProfileRequest) (ports.NewProfileResponse, error) {
 	client, err := u.Adaptor.Dial()
 	if err != nil {
 		log.Println("while dialing RPC server: ", err)

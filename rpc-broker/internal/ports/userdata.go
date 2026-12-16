@@ -1,7 +1,7 @@
 package ports
 
 type UserdataGateway interface {
-	NewProfile(request NewProfileRequest) (NewProfileResponse, error)
+	SyncProfile(request NewProfileRequest) (NewProfileResponse, error)
 }
 
 type NewProfileRequest struct {

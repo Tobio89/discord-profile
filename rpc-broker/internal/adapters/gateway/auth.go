@@ -28,6 +28,7 @@ func (au *Auth) Login(request ports.LoginRequest) (ports.LoginResponse, error) {
 		Username: request.Username,
 		ID:       request.ID,
 		Token:    request.Token,
+		Nickname: request.Nickname,
 	}
 
 	result := rpccontracts.LoginResponse{}
@@ -63,6 +64,7 @@ func (au *Auth) Signup(request ports.SignupRequest) (ports.SignupResponse, error
 		Username: request.Username,
 		ID:       request.ID,
 		Token:    request.Token,
+		Nickname: request.Nickname,
 	}
 
 	result := rpccontracts.SignupResponse{}
