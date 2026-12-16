@@ -7,10 +7,10 @@ import (
 )
 
 type Userdata struct {
-	Adaptor ports.RPCAdaptor
+	Adaptor RPCAdaptor
 }
 
-func NewUserdataGateway(adaptor ports.RPCAdaptor) *Userdata {
+func NewUserdataGateway(adaptor RPCAdaptor) *Userdata {
 	return &Userdata{
 		Adaptor: adaptor,
 	}

@@ -54,6 +54,16 @@ func (b *Broker) Login(username, id, token, nickname string) (LoginResult, error
 		return LoginResult{}, err
 	}
 
+	if loginResponse.Success || loginResponse.Error {
+		log.Println("login failed")
+		return LoginResult{
+			Success: loginResponse.Success,
+			Error:   loginResponse.Error,
+			URL:     loginResponse.URL,
+			Message: loginResponse.Message,
+		}, nil
+	}
+
 	// Handle profile existence check
 	createProfilePayload := ports.NewProfileRequest{
 		Username: username,

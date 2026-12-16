@@ -7,10 +7,10 @@ import (
 )
 
 type Auth struct {
-	Adaptor ports.RPCAdaptor
+	Adaptor RPCAdaptor
 }
 
-func NewAuthGateway(adaptor ports.RPCAdaptor) *Auth {
+func NewAuthGateway(adaptor RPCAdaptor) *Auth {
 	return &Auth{
 		Adaptor: adaptor,
 	}
@@ -41,8 +41,6 @@ func (au *Auth) Login(request ports.LoginRequest) (ports.LoginResponse, error) {
 			URL:     "",
 		}, err
 	}
-
-	log.Println("response from RPC: ", result)
 
 	return ports.LoginResponse{
 		Success: result.Success,
