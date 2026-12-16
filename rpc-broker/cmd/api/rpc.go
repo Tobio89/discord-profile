@@ -4,16 +4,11 @@ import (
 	"log"
 
 	rpccontracts "discord-profile/lib/rpc-contracts"
-	"discord-profile/rpc-broker/cmd/api/auth"
-	"discord-profile/rpc-broker/cmd/api/userdata"
+	broker "discord-profile/rpc-broker/cmd/api/service"
 )
 
-// const authServiceAddress = "auth-service:5001"
-// const userdataServiceAddress = "userdata-service:5005"
-
 type RPCServer struct {
-	Auth     auth.AuthGateway
-	Userdata userdata.UserdataGateway
+	Service broker.BrokerService
 }
 
 type RPCPayload = rpccontracts.Payload
@@ -32,84 +27,52 @@ type RPCTokenCheckResponse = rpccontracts.TokenCheckResponse
 type RPCCreateProfilePayload = rpccontracts.CreateProfilePayload
 type RPCCreateProfileResponse = rpccontracts.CreateProfileResponse
 
-func NewRPCServer(authGateway auth.AuthGateway, userdataGateway userdata.UserdataGateway) *RPCServer {
+func NewRPCServer(broker broker.BrokerService) *RPCServer {
 	return &RPCServer{
-		Auth:     authGateway,
-		Userdata: userdataGateway,
+		Service: broker,
 	}
 }
 
 func (r *RPCServer) RequestLogin(payload RPCLoginPayload, resp *RPCLoginAndProfileResponse) error {
 	log.Println("broker: received login request for user:", payload.Username)
-
-	// Handle login action
-	// loginResponse, err := RPCRequestLogin(payload)
-	loginRequest := auth.LoginRequest{
-		Username: payload.Username,
-		ID:       payload.ID,
-		Token:    payload.Token,
-		Nickname: payload.Nickname,
-	}
-
-	loginResponse, err := r.Auth.Login(loginRequest)
+	result, err := r.Service.Login(payload.Username,
+		payload.ID,
+		payload.Token,
+		payload.Nickname)
 	if err != nil {
 		log.Println("error while requesting login:", err)
+		return err
 	}
 
-	// Handle profile existence check
-	createProfilePayload := userdata.NewProfileRequest{
-		Username: payload.Username,
-		ID:       payload.ID,
-		Nickname: payload.Nickname,
+	*resp = RPCLoginAndProfileResponse{
+		Success:        result.Success,
+		Error:          result.Error,
+		URL:            result.URL,
+		Message:        result.Message,
+		ProfileExists:  result.ProfileExists,
+		ProfileCreated: result.ProfileCreated,
 	}
-
-	profileResponse, err := r.Userdata.NewProfile(createProfilePayload)
-
-	result := RPCLoginAndProfileResponse{
-		Success:        loginResponse.Success,
-		Error:          loginResponse.Error,
-		URL:            loginResponse.URL,
-		Message:        loginResponse.Message,
-		ProfileExists:  profileResponse.ProfileExists,
-		ProfileCreated: profileResponse.Created,
-	}
-
-	*resp = result
 
 	return nil
 }
 
 func (r *RPCServer) RequestSignup(payload RPCSignupPayload, resp *RPCSignupAndProfileResponse) error {
 	log.Println("broker: received signup request for user: ", payload.Username)
-
-	// Handle signup action
-	signupResponse, err := r.Auth.Signup(auth.SignupRequest{
-		Username: payload.Username,
-		ID:       payload.ID,
-		Token:    payload.Token,
-		Nickname: payload.Nickname,
-	})
+	result, err := r.Service.Signup(payload.Username,
+		payload.ID,
+		payload.Token,
+		payload.Nickname)
 	if err != nil {
-		log.Println("error while requesting signup: ", err)
+		log.Println("error while requesting signup:", err)
 		return err
 	}
-	// Handle profile existence check
-	createProfilePayload := userdata.NewProfileRequest{
-		Username: payload.Username,
-		ID:       payload.ID,
-		Nickname: payload.Nickname,
+
+	*resp = RPCSignupAndProfileResponse{
+		AlreadyExists:  result.AlreadyExists,
+		Message:        result.Message,
+		ProfileExists:  result.ProfileExists,
+		ProfileCreated: result.ProfileCreated,
 	}
-
-	profileResponse, err := r.Userdata.NewProfile(createProfilePayload)
-
-	result := RPCSignupAndProfileResponse{
-		AlreadyExists:  signupResponse.AlreadyExists,
-		Message:        signupResponse.Message,
-		ProfileExists:  profileResponse.ProfileExists,
-		ProfileCreated: profileResponse.Created,
-	}
-
-	*resp = result
 
 	return nil
 
