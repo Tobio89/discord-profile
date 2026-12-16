@@ -1,10 +1,9 @@
 package main
 
 import (
-	"discord-profile/rpc-broker/cmd/api/adaptor"
-	"discord-profile/rpc-broker/cmd/api/auth"
-	broker "discord-profile/rpc-broker/cmd/api/service"
-	"discord-profile/rpc-broker/cmd/api/userdata"
+	"discord-profile/rpc-broker/internal/adapters/gateway"
+	rpcAdaptor "discord-profile/rpc-broker/internal/adapters/rpc"
+	broker "discord-profile/rpc-broker/internal/domain"
 	"fmt"
 	"log"
 	"net"
@@ -21,12 +20,12 @@ func main() {
 
 	app := Config{}
 
-	authGateway := auth.NewGateway(adaptor.NewRPCProvider(authServiceAddress))
-	userdataGateway := userdata.NewGateway(adaptor.NewRPCProvider(userdataServiceAddress))
+	authGateway := gateway.NewAuthGateway(rpcAdaptor.NewRPCProvider(authServiceAddress))
+	userdataGateway := gateway.NewUserdataGateway(rpcAdaptor.NewRPCProvider(userdataServiceAddress))
 
 	broker := broker.NewBroker(authGateway, userdataGateway)
 
-	rpcServer := NewRPCServer(broker)
+	rpcServer := rpcAdaptor.NewRPCServer(broker)
 
 	err := rpc.Register(rpcServer)
 	if err != nil {

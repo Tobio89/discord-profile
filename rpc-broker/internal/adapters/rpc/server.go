@@ -1,10 +1,10 @@
-package main
+package rpcAdaptor
 
 import (
 	"log"
 
 	rpccontracts "discord-profile/lib/rpc-contracts"
-	broker "discord-profile/rpc-broker/cmd/api/service"
+	broker "discord-profile/rpc-broker/internal/domain"
 )
 
 type RPCServer struct {

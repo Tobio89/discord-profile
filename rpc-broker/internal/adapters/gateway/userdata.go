@@ -1,41 +1,26 @@
-package userdata
+package gateway
 
 import (
 	rpccontracts "discord-profile/lib/rpc-contracts"
-	"discord-profile/rpc-broker/cmd/api/adaptor"
+	"discord-profile/rpc-broker/internal/ports"
 	"log"
 )
 
-type UserdataGateway interface {
-	NewProfile(request NewProfileRequest) (NewProfileResponse, error)
-}
-
 type Userdata struct {
-	Adaptor adaptor.RPCAdaptor
+	Adaptor ports.RPCAdaptor
 }
 
-type NewProfileRequest struct {
-	Username string
-	ID       string
-	Nickname string
-}
-
-type NewProfileResponse struct {
-	ProfileExists bool
-	Created       bool
-}
-
-func NewGateway(adaptor adaptor.RPCAdaptor) *Userdata {
+func NewUserdataGateway(adaptor ports.RPCAdaptor) *Userdata {
 	return &Userdata{
 		Adaptor: adaptor,
 	}
 }
 
-func (u *Userdata) NewProfile(request NewProfileRequest) (NewProfileResponse, error) {
+func (u *Userdata) NewProfile(request ports.NewProfileRequest) (ports.NewProfileResponse, error) {
 	client, err := u.Adaptor.Dial()
 	if err != nil {
 		log.Println("while dialing RPC server: ", err)
-		return NewProfileResponse{}, err
+		return ports.NewProfileResponse{}, err
 	}
 
 	payload := rpccontracts.CreateProfilePayload{
@@ -49,7 +34,7 @@ func (u *Userdata) NewProfile(request NewProfileRequest) (NewProfileResponse, er
 	err = client.Call("RPCServer.CreateProfile", payload, &result)
 	if err != nil {
 		log.Println("while calling RPC: ", err)
-		return NewProfileResponse{
+		return ports.NewProfileResponse{
 			ProfileExists: false,
 			Created:       false,
 		}, err
@@ -57,7 +42,7 @@ func (u *Userdata) NewProfile(request NewProfileRequest) (NewProfileResponse, er
 
 	log.Println("response from RPC: ", result)
 
-	return NewProfileResponse{
+	return ports.NewProfileResponse{
 		ProfileExists: result.ProfileExists,
 		Created:       result.Created,
 	}, nil

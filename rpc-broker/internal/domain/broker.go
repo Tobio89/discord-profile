@@ -1,8 +1,7 @@
 package broker
 
 import (
-	"discord-profile/rpc-broker/cmd/api/auth"
-	"discord-profile/rpc-broker/cmd/api/userdata"
+	"discord-profile/rpc-broker/internal/ports"
 	"log"
 )
 
@@ -12,8 +11,8 @@ type BrokerService interface {
 }
 
 type Broker struct {
-	Auth     auth.AuthGateway
-	Userdata userdata.UserdataGateway
+	Auth     ports.AuthGateway
+	Userdata ports.UserdataGateway
 }
 
 type LoginResult struct {
@@ -32,7 +31,7 @@ type SignupResult struct {
 	ProfileCreated bool
 }
 
-func NewBroker(auth auth.AuthGateway, userdata userdata.UserdataGateway) *Broker {
+func NewBroker(auth ports.AuthGateway, userdata ports.UserdataGateway) *Broker {
 	return &Broker{
 		Auth:     auth,
 		Userdata: userdata,
@@ -42,7 +41,7 @@ func NewBroker(auth auth.AuthGateway, userdata userdata.UserdataGateway) *Broker
 func (b *Broker) Login(username, id, token, nickname string) (LoginResult, error) {
 	log.Println("broker: received login request for user:", username)
 
-	loginRequest := auth.LoginRequest{
+	loginRequest := ports.LoginRequest{
 		Username: username,
 		ID:       id,
 		Token:    token,
@@ -56,7 +55,7 @@ func (b *Broker) Login(username, id, token, nickname string) (LoginResult, error
 	}
 
 	// Handle profile existence check
-	createProfilePayload := userdata.NewProfileRequest{
+	createProfilePayload := ports.NewProfileRequest{
 		Username: username,
 		ID:       id,
 		Nickname: nickname,
@@ -84,7 +83,7 @@ func (b *Broker) Signup(username, id, token, nickname string) (SignupResult, err
 	log.Println("broker: received signup request for user: ", username)
 
 	// Handle signup action
-	signupResponse, err := b.Auth.Signup(auth.SignupRequest{
+	signupResponse, err := b.Auth.Signup(ports.SignupRequest{
 		Username: username,
 		ID:       id,
 		Token:    token,
@@ -95,7 +94,7 @@ func (b *Broker) Signup(username, id, token, nickname string) (SignupResult, err
 		return SignupResult{}, err
 	}
 	// Handle profile existence check
-	createProfilePayload := userdata.NewProfileRequest{
+	createProfilePayload := ports.NewProfileRequest{
 		Username: username,
 		ID:       id,
 		Nickname: nickname,

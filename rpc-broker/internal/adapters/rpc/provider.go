@@ -1,17 +1,13 @@
-package adaptor
+package rpcAdaptor
 
 import "net/rpc"
 
-type RPCAdaptor interface {
-	Dial() (*rpc.Client, error)
-}
-
 type RPCProvider struct {
-	address string
+	Address string
 }
 
 func (p *RPCProvider) Dial() (*rpc.Client, error) {
-	client, err := rpc.Dial("tcp", p.address)
+	client, err := rpc.Dial("tcp", p.Address)
 	if err != nil {
 		return nil, err
 	}
@@ -21,6 +17,6 @@ func (p *RPCProvider) Dial() (*rpc.Client, error) {
 
 func NewRPCProvider(address string) *RPCProvider {
 	return &RPCProvider{
-		address: address,
+		Address: address,
 	}
 }
