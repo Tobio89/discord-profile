@@ -22,6 +22,7 @@ func (au *Auth) Login(request ports.LoginRequest) (ports.LoginResponse, error) {
 		log.Println("while dialing RPC server: ", err)
 		return ports.LoginResponse{}, err
 	}
+	defer client.Close()
 
 	payload := rpccontracts.LoginPayload{
 		Username: request.Username,
@@ -56,6 +57,7 @@ func (au *Auth) Signup(request ports.SignupRequest) (ports.SignupResponse, error
 		log.Println("while dialing RPC server: ", err)
 		return ports.SignupResponse{}, err
 	}
+	defer client.Close()
 
 	payload := rpccontracts.SignupPayload{
 		Username: request.Username,
@@ -85,6 +87,7 @@ func (au *Auth) ValidateToken(request ports.ValidateRequest) (ports.ValidateResp
 		log.Println("while dialing RPC server: ", err)
 		return ports.ValidateResponse{}, err
 	}
+	defer client.Close()
 
 	payload := rpccontracts.JWTValidationPayload{
 		Token: request.RawToken,

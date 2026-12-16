@@ -22,6 +22,7 @@ func (u *Userdata) NewProfile(request ports.NewProfileRequest) (ports.NewProfile
 		log.Println("while dialing RPC server: ", err)
 		return ports.NewProfileResponse{}, err
 	}
+	defer client.Close()
 
 	payload := rpccontracts.CreateProfilePayload{
 		Username: request.Username,
