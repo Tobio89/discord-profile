@@ -4,11 +4,11 @@ import (
 	"log"
 
 	rpccontracts "discord-profile/lib/rpc-contracts"
-	broker "discord-profile/rpc-broker/internal/domain"
+	"discord-profile/rpc-broker/internal/ports"
 )
 
 type RPCServer struct {
-	Service broker.BrokerService
+	Service ports.BrokerService
 }
 
 type RPCPayload = rpccontracts.Payload
@@ -27,7 +27,7 @@ type RPCTokenCheckResponse = rpccontracts.TokenCheckResponse
 type RPCCreateProfilePayload = rpccontracts.CreateProfilePayload
 type RPCCreateProfileResponse = rpccontracts.CreateProfileResponse
 
-func NewRPCServer(broker broker.BrokerService) *RPCServer {
+func NewRPCServer(broker ports.BrokerService) *RPCServer {
 	return &RPCServer{
 		Service: broker,
 	}

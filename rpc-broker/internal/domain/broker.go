@@ -5,30 +5,9 @@ import (
 	"log"
 )
 
-type BrokerService interface {
-	Login(username, id, token, nickname string) (LoginResult, error)
-	Signup(username, id, token, nickname string) (SignupResult, error)
-}
-
 type Broker struct {
 	Auth     ports.AuthGateway
 	Userdata ports.UserdataGateway
-}
-
-type LoginResult struct {
-	Success        bool
-	Error          bool
-	URL            string
-	Message        string
-	ProfileExists  bool
-	ProfileCreated bool
-}
-
-type SignupResult struct {
-	AlreadyExists  bool
-	Message        string
-	ProfileExists  bool
-	ProfileCreated bool
 }
 
 func NewBroker(auth ports.AuthGateway, userdata ports.UserdataGateway) *Broker {
@@ -38,7 +17,7 @@ func NewBroker(auth ports.AuthGateway, userdata ports.UserdataGateway) *Broker {
 	}
 }
 
-func (b *Broker) Login(username, id, token, nickname string) (LoginResult, error) {
+func (b *Broker) Login(username, id, token, nickname string) (ports.LoginResult, error) {
 	log.Println("broker: received login request for user:", username)
 
 	loginRequest := ports.LoginRequest{
@@ -51,12 +30,12 @@ func (b *Broker) Login(username, id, token, nickname string) (LoginResult, error
 	loginResponse, err := b.Auth.Login(loginRequest)
 	if err != nil {
 		log.Println("error while requesting login:", err)
-		return LoginResult{}, err
+		return ports.LoginResult{}, err
 	}
 
 	if !loginResponse.Success || loginResponse.Error {
 		log.Println("login failed")
-		return LoginResult{
+		return ports.LoginResult{
 			Success: loginResponse.Success,
 			Error:   loginResponse.Error,
 			URL:     loginResponse.URL,
@@ -74,10 +53,10 @@ func (b *Broker) Login(username, id, token, nickname string) (LoginResult, error
 	profileResponse, err := b.Userdata.SyncProfile(createProfilePayload)
 
 	if err != nil {
-		return LoginResult{}, err
+		return ports.LoginResult{}, err
 	}
 
-	result := LoginResult{
+	result := ports.LoginResult{
 		Success:        loginResponse.Success,
 		Error:          loginResponse.Error,
 		URL:            loginResponse.URL,
@@ -89,7 +68,7 @@ func (b *Broker) Login(username, id, token, nickname string) (LoginResult, error
 	return result, nil
 }
 
-func (b *Broker) Signup(username, id, token, nickname string) (SignupResult, error) {
+func (b *Broker) Signup(username, id, token, nickname string) (ports.SignupResult, error) {
 	log.Println("broker: received signup request for user: ", username)
 
 	// Handle signup action
@@ -101,7 +80,7 @@ func (b *Broker) Signup(username, id, token, nickname string) (SignupResult, err
 	})
 	if err != nil {
 		log.Println("error while requesting signup: ", err)
-		return SignupResult{}, err
+		return ports.SignupResult{}, err
 	}
 	// Handle profile existence check
 	createProfilePayload := ports.NewProfileRequest{
@@ -112,10 +91,10 @@ func (b *Broker) Signup(username, id, token, nickname string) (SignupResult, err
 
 	profileResponse, err := b.Userdata.SyncProfile(createProfilePayload)
 	if err != nil {
-		return SignupResult{}, err
+		return ports.SignupResult{}, err
 	}
 
-	result := SignupResult{
+	result := ports.SignupResult{
 		AlreadyExists:  signupResponse.AlreadyExists,
 		Message:        signupResponse.Message,
 		ProfileExists:  profileResponse.ProfileExists,
