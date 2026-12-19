@@ -1,4 +1,4 @@
-package rpcAdaptor
+package rpcProvider
 
 import "net/rpc"
 

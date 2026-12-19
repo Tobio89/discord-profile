@@ -1,6 +1,7 @@
 package main
 
 import (
+	rpcProvider "discord-profile/lib/rpc-provider"
 	"discord-profile/rpc-broker/internal/adapters/gateway"
 	rpcAdaptor "discord-profile/rpc-broker/internal/adapters/rpc"
 	broker "discord-profile/rpc-broker/internal/domain"
@@ -20,8 +21,8 @@ func main() {
 
 	app := Config{}
 
-	authGateway := gateway.NewAuthGateway(rpcAdaptor.NewRPCProvider(authServiceAddress))
-	userdataGateway := gateway.NewUserdataGateway(rpcAdaptor.NewRPCProvider(userdataServiceAddress))
+	authGateway := gateway.NewAuthGateway(rpcProvider.NewRPCProvider(authServiceAddress))
+	userdataGateway := gateway.NewUserdataGateway(rpcProvider.NewRPCProvider(userdataServiceAddress))
 
 	broker := broker.NewBroker(authGateway, userdataGateway)
 
