@@ -1,8 +1,7 @@
-package auth
+package application
 
 import (
-	"discord-profile/auth-service/data"
-	"discord-profile/auth-service/magiclink"
+	"discord-profile/auth-service/internal/ports"
 	"fmt"
 	"log"
 	"time"
@@ -10,74 +9,21 @@ import (
 	"github.com/golang-jwt/jwt"
 )
 
-type AuthProvider interface {
-	DoLogin(payload LoginPayload) (LoginResponse, error)
-	DoSignup(payload SignupPayload) (SignupResponse, error)
-	DoLoginTokenCheck(payload TokenCheckPayload) (TokenCheckResponse, error)
-	DoJWTValidation(payload JWTValidationPayload) (JWTValidationResponse, error)
-}
-
 type Auth struct {
-	Repo        data.Repository
-	TokenPepper string
-	JWTKey      string
+	Repo      ports.Repository
+	MagicLink ports.MagicLinkProducer
+	JWTKey    string
 }
 
-func NewAuthService(repo data.Repository, pepper string, jwtKey string) *Auth {
+func NewAuthService(repo ports.Repository, link ports.MagicLinkProducer, jwtKey string) *Auth {
 	return &Auth{
-		Repo:        repo,
-		TokenPepper: pepper,
-		JWTKey:      jwtKey,
+		Repo:      repo,
+		MagicLink: link,
+		JWTKey:    jwtKey,
 	}
 }
 
-type LoginPayload struct {
-	Username string
-	ID       string
-	Token    string
-	Nickname string
-}
-
-type LoginResponse struct {
-	Success bool
-	Error   bool
-	URL     string
-	Message string
-}
-
-type SignupPayload struct {
-	Username string
-	ID       string
-	Token    string
-	Nickname string
-}
-
-type SignupResponse struct {
-	AlreadyExists bool
-	Message       string
-}
-
-type TokenCheckPayload struct {
-	Token string
-}
-
-type TokenCheckResponse struct {
-	UserID  string
-	Message string
-	JWT     string
-}
-
-type JWTValidationPayload struct {
-	Token string
-}
-
-type JWTValidationResponse struct {
-	Valid   bool
-	UserID  string
-	Message string
-}
-
-func (auth *Auth) DoLogin(payload LoginPayload) (LoginResponse, error) {
+func (auth *Auth) DoLogin(payload ports.LoginPayload) (ports.LoginResponse, error) {
 	log.Println("auth: received login request for user: ", payload.Username)
 
 	// Check if user already exists in the database
@@ -86,7 +32,7 @@ func (auth *Auth) DoLogin(payload LoginPayload) (LoginResponse, error) {
 	// Error performing database lookup
 	if err != nil {
 		log.Println("Error checking for existing user: ", err)
-		result := LoginResponse{
+		result := ports.LoginResponse{
 			Error:   true,
 			Success: false,
 			Message: "error checking for existing user",
@@ -97,7 +43,7 @@ func (auth *Auth) DoLogin(payload LoginPayload) (LoginResponse, error) {
 
 	// User is not in the database, so we can't log them in
 	if dbUser == nil {
-		result := LoginResponse{
+		result := ports.LoginResponse{
 			Error:   false,
 			Success: false,
 			Message: "user does not exist",
@@ -107,10 +53,10 @@ func (auth *Auth) DoLogin(payload LoginPayload) (LoginResponse, error) {
 	}
 
 	// Prepare token for magic link
-	token, err := magiclink.IssueToken(auth.TokenPepper)
+	token, err := auth.MagicLink.IssueToken()
 	if err != nil {
 		log.Println("Error issuing token: ", err)
-		result := LoginResponse{
+		result := ports.LoginResponse{
 			Error:   true,
 			Success: false,
 			Message: "error issuing token",
@@ -122,7 +68,7 @@ func (auth *Auth) DoLogin(payload LoginPayload) (LoginResponse, error) {
 	expiry := time.Now().Add(15 * time.Minute)
 
 	// Insert magic link into database, replacing any existing magic links for this user
-	_, err = auth.Repo.ReplaceMagicLinkForUser(data.MagicLink{
+	_, err = auth.Repo.ReplaceMagicLinkForUser(ports.MagicLink{
 		DiscordUserID: payload.ID,
 		TokenHash:     token.TokenHash,
 		ExpiresAt:     expiry,
@@ -130,7 +76,7 @@ func (auth *Auth) DoLogin(payload LoginPayload) (LoginResponse, error) {
 
 	if err != nil {
 		log.Println("Error inserting magic link: ", err)
-		result := LoginResponse{
+		result := ports.LoginResponse{
 			Error:   true,
 			Success: false,
 			Message: "error inserting magic link",
@@ -139,7 +85,7 @@ func (auth *Auth) DoLogin(payload LoginPayload) (LoginResponse, error) {
 		return result, err
 	}
 
-	result := LoginResponse{
+	result := ports.LoginResponse{
 		Error:   false,
 		Success: true,
 		Message: "login successful",
@@ -150,7 +96,7 @@ func (auth *Auth) DoLogin(payload LoginPayload) (LoginResponse, error) {
 
 }
 
-func (auth *Auth) DoSignup(payload SignupPayload) (SignupResponse, error) {
+func (auth *Auth) DoSignup(payload ports.SignupPayload) (ports.SignupResponse, error) {
 	log.Println("auth: received signup request for user: ", payload.Username)
 
 	// Check if user already exists in the database
@@ -158,26 +104,26 @@ func (auth *Auth) DoSignup(payload SignupPayload) (SignupResponse, error) {
 
 	if err != nil {
 		log.Println("Error checking for existing user: ", err)
-		return SignupResponse{}, err
+		return ports.SignupResponse{}, err
 	}
 
 	// If user already exists, return response indicating that
 	if dbUser != nil {
 		log.Println("User already exists with discord ID: ", payload.ID)
-		result := SignupResponse{
+		result := ports.SignupResponse{
 			AlreadyExists: true,
 			Message:       "User already exists",
 		}
 		return result, nil
 	}
 
-	userID, err := auth.Repo.InsertDiscordUser(data.DiscordUser{
+	userID, err := auth.Repo.InsertDiscordUser(ports.DiscordUser{
 		DiscordUserID: payload.ID,
 	})
 
 	if err != nil {
 		log.Println("Error inserting new user: ", err)
-		result := SignupResponse{
+		result := ports.SignupResponse{
 			AlreadyExists: false,
 			Message:       "Error inserting new user",
 		}
@@ -185,7 +131,7 @@ func (auth *Auth) DoSignup(payload SignupPayload) (SignupResponse, error) {
 	}
 
 	log.Println("Successfully inserted new user with ID: ", userID)
-	result := SignupResponse{
+	result := ports.SignupResponse{
 		AlreadyExists: false,
 		Message:       "User created successfully",
 	}
@@ -193,25 +139,25 @@ func (auth *Auth) DoSignup(payload SignupPayload) (SignupResponse, error) {
 
 }
 
-func (auth *Auth) DoLoginTokenCheck(payload TokenCheckPayload) (TokenCheckResponse, error) {
+func (auth *Auth) DoLoginTokenCheck(payload ports.TokenCheckPayload) (ports.TokenCheckResponse, error) {
 
-	decodedTokenBytes, err := magiclink.DecodeToken(payload.Token)
+	decodedTokenBytes, err := auth.MagicLink.DecodeToken(payload.Token)
 	if err != nil {
 		log.Println("Error decoding token: ", err)
-		result := TokenCheckResponse{
+		result := ports.TokenCheckResponse{
 			Message: "invalid token",
 		}
 		return result, err
 	}
 
-	hashedToken := magiclink.HashTokenBytes(decodedTokenBytes, auth.TokenPepper)
+	hashedToken := auth.MagicLink.HashTokenBytes(decodedTokenBytes)
 	log.Println("auth: received token check request for token: ", payload.Token)
 
 	userID, err := auth.Repo.ConsumeMagicLink(hashedToken)
 
 	if err != nil {
 		log.Println("Error consuming magic link: ", err)
-		result := TokenCheckResponse{
+		result := ports.TokenCheckResponse{
 			Message: "error consuming magic link",
 		}
 		return result, err
@@ -219,7 +165,7 @@ func (auth *Auth) DoLoginTokenCheck(payload TokenCheckPayload) (TokenCheckRespon
 
 	if userID == "" {
 		log.Println("Invalid or expired token: ", payload.Token)
-		result := TokenCheckResponse{
+		result := ports.TokenCheckResponse{
 			Message: "invalid or expired token",
 		}
 		return result, err
@@ -228,14 +174,14 @@ func (auth *Auth) DoLoginTokenCheck(payload TokenCheckPayload) (TokenCheckRespon
 	jwt, err := auth.issueJWTForUser(userID)
 	if err != nil {
 		log.Println("Error issuing JWT: ", err)
-		result := TokenCheckResponse{
+		result := ports.TokenCheckResponse{
 			Message: "error issuing JWT",
 		}
 		return result, err
 	}
 
 	log.Println("Successfully consumed magic link for user ID: ", userID)
-	result := TokenCheckResponse{
+	result := ports.TokenCheckResponse{
 		UserID:  userID,
 		JWT:     jwt,
 		Message: "valid token",
@@ -243,7 +189,7 @@ func (auth *Auth) DoLoginTokenCheck(payload TokenCheckPayload) (TokenCheckRespon
 	return result, err
 }
 
-func (auth *Auth) DoJWTValidation(payload JWTValidationPayload) (JWTValidationResponse, error) {
+func (auth *Auth) DoJWTValidation(payload ports.JWTValidationPayload) (ports.JWTValidationResponse, error) {
 	key := []byte(auth.JWTKey)
 
 	token, err := jwt.Parse(payload.Token, func(token *jwt.Token) (interface{}, error) {
@@ -259,7 +205,7 @@ func (auth *Auth) DoJWTValidation(payload JWTValidationPayload) (JWTValidationRe
 
 	if err != nil {
 		log.Println("Error parsing JWT: ", err)
-		result := JWTValidationResponse{
+		result := ports.JWTValidationResponse{
 			UserID:  "",
 			Message: "invalid token",
 			Valid:   false,
@@ -272,7 +218,7 @@ func (auth *Auth) DoJWTValidation(payload JWTValidationPayload) (JWTValidationRe
 		if !ok {
 			log.Println("JWT does not contain valid 'sub' claim")
 
-			result := JWTValidationResponse{
+			result := ports.JWTValidationResponse{
 				UserID:  "",
 				Message: "invalid token claims",
 				Valid:   false,
@@ -283,7 +229,7 @@ func (auth *Auth) DoJWTValidation(payload JWTValidationPayload) (JWTValidationRe
 		iss, ok := claims["iss"].(string)
 		if !ok || iss != "auth-service" {
 			log.Println("JWT does not contain valid 'iss' claim")
-			result := JWTValidationResponse{
+			result := ports.JWTValidationResponse{
 
 				UserID:  "",
 				Message: "invalid token claims",
@@ -295,7 +241,7 @@ func (auth *Auth) DoJWTValidation(payload JWTValidationPayload) (JWTValidationRe
 		expiryUnix, ok := claims["exp"].(float64)
 		if !ok {
 			log.Println("JWT does not contain valid 'exp' claim")
-			result := JWTValidationResponse{
+			result := ports.JWTValidationResponse{
 				UserID:  "",
 				Message: "invalid token claims",
 				Valid:   false,
@@ -306,7 +252,7 @@ func (auth *Auth) DoJWTValidation(payload JWTValidationPayload) (JWTValidationRe
 		expiryTime := time.Unix(int64(expiryUnix), 0)
 		if time.Now().After(expiryTime) {
 			log.Println("JWT token has expired")
-			result := JWTValidationResponse{
+			result := ports.JWTValidationResponse{
 				UserID:  "",
 				Message: "token expired",
 				Valid:   false,
@@ -315,7 +261,7 @@ func (auth *Auth) DoJWTValidation(payload JWTValidationPayload) (JWTValidationRe
 		}
 
 		log.Println("Valid JWT token for user ID: ", userID)
-		result := JWTValidationResponse{
+		result := ports.JWTValidationResponse{
 			UserID:  userID,
 			Message: "token valid",
 			Valid:   true,
@@ -323,7 +269,7 @@ func (auth *Auth) DoJWTValidation(payload JWTValidationPayload) (JWTValidationRe
 		return result, nil
 	} else {
 		log.Println("Invalid JWT token")
-		result := JWTValidationResponse{
+		result := ports.JWTValidationResponse{
 			UserID:  "",
 			Message: "invalid token",
 			Valid:   false,

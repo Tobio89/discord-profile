@@ -4,6 +4,7 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
+	"discord-profile/auth-service/internal/ports"
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
@@ -11,33 +12,38 @@ import (
 
 const TokenSize = 32
 
-type IssuedToken struct {
-	RawToken  string
-	TokenHash string
+type MagicLink struct {
+	TokenPepper string
 }
 
-func IssueToken(pepper string) (IssuedToken, error) {
+func NewMagicLink(pepper string) *MagicLink {
+	return &MagicLink{
+		TokenPepper: pepper,
+	}
+}
+
+func (ml *MagicLink) IssueToken() (ports.IssuedToken, error) {
 	tokenBytes := make([]byte, TokenSize)
 	if _, err := rand.Read(tokenBytes); err != nil {
-		return IssuedToken{}, fmt.Errorf("generate token: %w", err)
+		return ports.IssuedToken{}, fmt.Errorf("generate token: %w", err)
 	}
 
 	rawToken := base64.RawURLEncoding.EncodeToString(tokenBytes)
-	tokenHash := HashTokenBytes(tokenBytes, pepper)
+	tokenHash := ml.HashTokenBytes(tokenBytes)
 
-	return IssuedToken{
+	return ports.IssuedToken{
 		RawToken:  rawToken,
 		TokenHash: tokenHash,
 	}, nil
 }
 
-func HashTokenBytes(tokenBytes []byte, pepper string) string {
-	mac := hmac.New(sha256.New, []byte(pepper))
+func (ml *MagicLink) HashTokenBytes(tokenBytes []byte) string {
+	mac := hmac.New(sha256.New, []byte(ml.TokenPepper))
 	mac.Write(tokenBytes)
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
-func DecodeToken(rawToken string) ([]byte, error) {
+func (ml *MagicLink) DecodeToken(rawToken string) ([]byte, error) {
 	if rawToken == "" {
 		return nil, fmt.Errorf("missing token")
 	}
