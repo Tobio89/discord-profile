@@ -1,23 +1,31 @@
-package main
+package rpcAdaptor
 
 import (
 	rpccontracts "discord-profile/lib/rpc-contracts"
-	userdata "discord-profile/userdata-service/cmd/api/user"
+	"discord-profile/userdata-service/internal/ports"
 )
 
-type RPCServer struct{}
+type RPCServer struct {
+	UserData ports.UserDataProvider
+}
 
 type RPCMyProfilePayload = rpccontracts.UserMyProfilePayload
 type RPCMyProfileResponse = rpccontracts.UserMyProfileResponse
 type RPCCreateProfilePayload = rpccontracts.CreateProfilePayload
 type RPCCreateProfileResponse = rpccontracts.CreateProfileResponse
 
+func NewRPCServer(userData ports.UserDataProvider) *RPCServer {
+	return &RPCServer{
+		UserData: userData,
+	}
+}
+
 func (r *RPCServer) GetMyProfile(payload RPCMyProfilePayload, resp *RPCMyProfileResponse) error {
-	getPayload := userdata.GetMyProfilePayload{
+	getPayload := ports.GetMyProfilePayload{
 		UserID: payload.UserID,
 	}
 
-	response, err := app.UserService.GetMyProfile(getPayload)
+	response, err := r.UserData.GetMyProfile(getPayload)
 
 	*resp = RPCMyProfileResponse{
 		Error:       response.Error,
@@ -31,13 +39,13 @@ func (r *RPCServer) GetMyProfile(payload RPCMyProfilePayload, resp *RPCMyProfile
 }
 
 func (r *RPCServer) CreateProfile(payload RPCCreateProfilePayload, resp *RPCCreateProfileResponse) error {
-	putPayload := userdata.PutMyProfilePayload{
+	putPayload := ports.PutMyProfilePayload{
 		Username: payload.Username,
 		ID:       payload.ID,
 		Nickname: payload.Nickname,
 	}
 
-	response, err := app.UserService.PutMyProfile(putPayload)
+	response, err := r.UserData.PutMyProfile(putPayload)
 
 	*resp = RPCCreateProfileResponse{
 		ProfileExists: response.ProfileExists,

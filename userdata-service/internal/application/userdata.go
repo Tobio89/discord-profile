@@ -1,58 +1,28 @@
-package userdata
+package application
 
 import (
-	"discord-profile/userdata-service/data"
+	"discord-profile/userdata-service/internal/ports"
 	"log"
 	"time"
 )
 
-type UserDataProvider interface {
-	GetMyProfile(payload GetMyProfilePayload) (GetMyProfileResponse, error)
-	PutMyProfile(payload PutMyProfilePayload) (PutMyProfileResponse, error)
-}
-
 type UserData struct {
-	Repo data.Repository
+	Repo ports.Repository
 }
 
-func NewUserDataService(repo data.Repository) *UserData {
+func NewUserDataService(repo ports.Repository) *UserData {
 	return &UserData{
 		Repo: repo,
 	}
 }
 
-type GetMyProfilePayload struct {
-	UserID string
-}
-
-type GetMyProfileResponse struct {
-	Error       bool
-	UserID      string
-	Username    string
-	DiscordNick string
-	Location    string
-	AboutMe     string
-	UpdatedAt   time.Time
-}
-
-type PutMyProfilePayload struct {
-	Username string
-	ID       string
-	Nickname string
-}
-
-type PutMyProfileResponse struct {
-	ProfileExists bool
-	Created       bool
-}
-
-func (u *UserData) GetMyProfile(payload GetMyProfilePayload) (GetMyProfileResponse, error) {
+func (u *UserData) GetMyProfile(payload ports.GetMyProfilePayload) (ports.GetMyProfileResponse, error) {
 	log.Println("[GET PROFILE] received request for user: ", payload.UserID)
 	dbResult, err := u.Repo.GetMyProfile(payload.UserID)
 
 	if err != nil {
 		log.Println("[GET PROFILE] error getting user: ", payload.UserID, err.Error())
-		result := GetMyProfileResponse{
+		result := ports.GetMyProfileResponse{
 			Error:       true,
 			UserID:      "",
 			Username:    "",
@@ -64,7 +34,7 @@ func (u *UserData) GetMyProfile(payload GetMyProfilePayload) (GetMyProfileRespon
 		return result, err
 	}
 
-	result := GetMyProfileResponse{
+	result := ports.GetMyProfileResponse{
 		Error:       true,
 		UserID:      dbResult.UserID,
 		Username:    dbResult.Username,
@@ -75,11 +45,11 @@ func (u *UserData) GetMyProfile(payload GetMyProfilePayload) (GetMyProfileRespon
 	}
 
 	return result, nil
-
 }
-func (u *UserData) PutMyProfile(payload PutMyProfilePayload) (PutMyProfileResponse, error) {
+
+func (u *UserData) PutMyProfile(payload ports.PutMyProfilePayload) (ports.PutMyProfileResponse, error) {
 	log.Println("[GET PROFILE] received request for user: ", payload.ID)
-	request := data.CreateProfileRequest{
+	request := ports.CreateProfileRequest{
 		UserID:      payload.ID,
 		Username:    payload.Username,
 		DiscordNick: payload.Nickname,
@@ -89,14 +59,14 @@ func (u *UserData) PutMyProfile(payload PutMyProfilePayload) (PutMyProfileRespon
 
 	if err != nil {
 		log.Println("[PUT PROFILE] error creating profile: ", err.Error())
-		result := PutMyProfileResponse{
+		result := ports.PutMyProfileResponse{
 			ProfileExists: false,
 			Created:       false,
 		}
 		return result, err
 	}
 
-	result := PutMyProfileResponse{
+	result := ports.PutMyProfileResponse{
 		ProfileExists: true,
 	}
 

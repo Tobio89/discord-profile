@@ -3,6 +3,7 @@ package data
 import (
 	"context"
 	"database/sql"
+	"discord-profile/userdata-service/internal/ports"
 	"errors"
 	"fmt"
 	"time"
@@ -10,49 +11,24 @@ import (
 
 const dbTimeout = time.Second * 3
 
-var db *sql.DB
-
 type PostgresRepository struct {
 	Conn *sql.DB
 }
 
 func NewPostgresRepository(conn *sql.DB) *PostgresRepository {
-	db = conn
-
 	return &PostgresRepository{
 		Conn: conn,
 	}
 }
 
-// DB Models
-type Profile struct {
-	UserID      string    `json:"user_id"`
-	Username    string    `json:"username"`
-	DiscordNick string    `json:"discord_nick"`
-	Location    string    `json:"location"`
-	AboutMe     string    `json:"about_me"`
-	UpdatedAt   time.Time `json:"updated_at"`
-}
-
-// Request DTOs
-type CreateProfileRequest struct {
-	UserID      string
-	Username    string
-	DiscordNick string
-}
-type CreateProfileResult struct {
-	Created bool
-	Updated bool
-}
-
 // Creates a new profile in the database, or updates the nickname field
 // Does not modify any other field.
-func (u *PostgresRepository) CreateOrUpdateNewProfile(newProfile CreateProfileRequest) (CreateProfileResult, error) {
+func (u *PostgresRepository) CreateOrUpdateNewProfile(newProfile ports.CreateProfileRequest) (ports.CreateProfileResult, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
 	defer cancel()
 
 	var wasInserted bool
-	result := CreateProfileResult{}
+	result := ports.CreateProfileResult{}
 	stmt := `
 		INSERT INTO user_profiles (
 				user_id,
@@ -95,16 +71,15 @@ func (u *PostgresRepository) CreateOrUpdateNewProfile(newProfile CreateProfileRe
 		result.Updated = true
 		return result, nil
 	}
-
 }
 
 // Creates a new profile in the database, or updates the nickname field
 // Does not modify any other field.
-func (u *PostgresRepository) GetMyProfile(userID string) (Profile, error) {
+func (u *PostgresRepository) GetMyProfile(userID string) (ports.Profile, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
 	defer cancel()
 
-	result := Profile{}
+	result := ports.Profile{}
 	stmt := `
 		SELECT user_id, username,
 			COALESCE(discord_nick, ''),
@@ -125,7 +100,7 @@ func (u *PostgresRepository) GetMyProfile(userID string) (Profile, error) {
 	)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		return result, fmt.Errorf("No user matching %w", userID)
+		return result, fmt.Errorf("No user matching %s", userID)
 	}
 
 	if err != nil {
@@ -133,5 +108,4 @@ func (u *PostgresRepository) GetMyProfile(userID string) (Profile, error) {
 	}
 
 	return result, nil
-
 }
