@@ -1,4 +1,4 @@
-package main
+package httpAdaptor
 
 import (
 	"net/http"
@@ -8,7 +8,7 @@ import (
 	"github.com/go-chi/cors"
 )
 
-func (app *Config) routes() http.Handler {
+func (h *HttpHandler) Routes() http.Handler {
 	mux := chi.NewRouter()
 
 	// who can connect
@@ -23,10 +23,10 @@ func (app *Config) routes() http.Handler {
 
 	mux.Use(middleware.Heartbeat("/ping"))
 
-	mux.Post("/validate-token/{token}", app.HttpHandler.PostValidateMagicLink)
-	mux.Get("/check-token", app.HttpHandler.GetCheckJWT)
-	mux.Get("/me/profile", app.HttpHandler.GetMyProfile)
-	mux.Get("/", app.HttpHandler.GetRoot)
+	mux.Post("/validate-token/{token}", h.PostValidateMagicLink)
+	mux.Get("/check-token", h.GetCheckJWT)
+	mux.Get("/me/profile", h.GetMyProfile)
+	mux.Get("/", h.GetRoot)
 
 	return mux
 }

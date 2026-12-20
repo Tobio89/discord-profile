@@ -34,7 +34,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:    fmt.Sprintf(":%s", httpPort),
-		Handler: app.routes(),
+		Handler: app.HttpHandler.Routes(),
 	}
 
 	err := srv.ListenAndServe()
