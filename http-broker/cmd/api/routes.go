@@ -23,11 +23,10 @@ func (app *Config) routes() http.Handler {
 
 	mux.Use(middleware.Heartbeat("/ping"))
 
-	mux.Post("/validate-token/{token}", app.PostValidateToken)
-	mux.Get("/validate-token/{token}", app.GetValidateToken)
-	mux.Get("/check-token", app.GetCheckToken)
-	mux.Get("/me/profile/{userId}", app.GetMyProfile)
-	mux.Get("/", app.Root)
+	mux.Post("/validate-token/{token}", app.HttpHandler.PostValidateMagicLink)
+	mux.Get("/check-token", app.HttpHandler.GetCheckJWT)
+	mux.Get("/me/profile", app.HttpHandler.GetMyProfile)
+	mux.Get("/", app.HttpHandler.GetRoot)
 
 	return mux
 }
