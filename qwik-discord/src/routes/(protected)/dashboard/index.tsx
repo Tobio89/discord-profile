@@ -16,7 +16,7 @@ export const useProfileData = routeLoader$(async (request) => {
     throw request.redirect(302, "/login?error=missing-token");
   }
 
-  const response = await fetch("http://localhost:4455/me/profile/auserid", {
+  const response = await fetch("http://localhost:4455/me/profile", {
     headers: {
       Cookie: `session=${session}`,
     },

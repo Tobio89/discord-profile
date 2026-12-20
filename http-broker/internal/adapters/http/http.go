@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -17,6 +18,16 @@ type HttpResponse struct {
 	Error   bool   `json:"error"`
 	Message string `json:"message"`
 	Data    any    `json:"data,omitempty"`
+}
+
+type GetProfileResponse struct {
+	Error       bool      `json:"error"`
+	UserID      string    `json:"user_id"`
+	Username    string    `json:"username"`
+	DiscordNick string    `json:"discord_nick"`
+	Location    string    `json:"location"`
+	AboutMe     string    `json:"about_me"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }
 
 func NewHttpHandler(b application.BrokerService) *HttpHandler {
@@ -168,10 +179,20 @@ func (h *HttpHandler) GetMyProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	profileJson := GetProfileResponse{
+		Error:       response.Error,
+		UserID:      response.UserID,
+		Username:    response.Username,
+		DiscordNick: response.DiscordNick,
+		Location:    response.Location,
+		AboutMe:     response.AboutMe,
+		UpdatedAt:   response.UpdatedAt,
+	}
+
 	h.writeJSON(w, http.StatusOK, HttpResponse{
 		Error:   false,
 		Message: "Got profile successfully",
-		Data:    response,
+		Data:    profileJson,
 	})
 
 }
