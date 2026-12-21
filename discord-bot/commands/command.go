@@ -62,7 +62,6 @@ func (c *Commands) regularCommandGroup(s *discordgo.Session, i *discordgo.Intera
 	case "login":
 		log.Printf("user %s is trying to login via the bot", interactionMember.User.Username)
 		c.HandleLoginRequest(i)
-		// c.SendResponse(i, "Here's your login link: http://localhost:5173/")
 
 	case "login-slowly":
 		log.Printf("user %s is trying to login via the bot using deferred login", interactionMember.User.Username)
