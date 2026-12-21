@@ -1,7 +1,7 @@
 package httpAdaptor
 
 import (
-	"discord-profile/http-broker/internal/application"
+	"discord-profile/http-broker/internal/ports"
 	"fmt"
 	"log"
 	"net/http"
@@ -11,7 +11,7 @@ import (
 )
 
 type HttpHandler struct {
-	Broker application.BrokerService
+	Broker ports.BrokerService
 }
 
 type HttpResponse struct {
@@ -30,7 +30,7 @@ type GetProfileResponse struct {
 	UpdatedAt   time.Time `json:"updated_at"`
 }
 
-func NewHttpHandler(b application.BrokerService) *HttpHandler {
+func NewHttpHandler(b ports.BrokerService) *HttpHandler {
 	return &HttpHandler{
 		Broker: b,
 	}
