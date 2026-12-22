@@ -13,6 +13,24 @@ type CommandHandler struct {
 	RPC  ports.RPCBroker
 }
 
+var LoginCommand = &discordgo.ApplicationCommand{
+	Name:        "login",
+	Type:        discordgo.ChatApplicationCommand,
+	Description: "Login to the profile page via the bot",
+}
+
+var LoginDeferredCommand = &discordgo.ApplicationCommand{
+	Name:        "login-slowly",
+	Type:        discordgo.ChatApplicationCommand,
+	Description: "Login to the profile page via the bot",
+}
+
+var SignupCommand = &discordgo.ApplicationCommand{
+	Name:        "create-profile",
+	Type:        discordgo.ChatApplicationCommand,
+	Description: "Signup for the profile page via the bot",
+}
+
 func (c *CommandHandler) Login(i *discordgo.InteractionCreate) {
 	// Set response to be ephemeral and deferred
 	flags := discordgo.MessageFlags(0)
