@@ -13,22 +13,12 @@ type CommandHandler struct {
 	RPC  ports.RPCBroker
 }
 
-var LoginCommand = &discordgo.ApplicationCommand{
-	Name:        "login",
-	Type:        discordgo.ChatApplicationCommand,
-	Description: "Login to the profile page via the bot",
-}
+func NewCommandHandler(disc ports.DiscordConnector, rpc ports.RPCBroker) *CommandHandler {
+	return &CommandHandler{
+		Disc: disc,
+		RPC:  rpc,
+	}
 
-var LoginDeferredCommand = &discordgo.ApplicationCommand{
-	Name:        "login-slowly",
-	Type:        discordgo.ChatApplicationCommand,
-	Description: "Login to the profile page via the bot",
-}
-
-var SignupCommand = &discordgo.ApplicationCommand{
-	Name:        "create-profile",
-	Type:        discordgo.ChatApplicationCommand,
-	Description: "Signup for the profile page via the bot",
 }
 
 func (c *CommandHandler) Login(i *discordgo.InteractionCreate) {
@@ -156,4 +146,63 @@ func (c *CommandHandler) LoginSlowly(i *discordgo.InteractionCreate, content str
 	}); err != nil {
 		log.Printf("failed to edit deferred response: %v", err)
 	}
+}
+
+func (c *CommandHandler) RegularCommands(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	if i.Type != discordgo.InteractionApplicationCommand {
+		return
+	}
+
+	data := i.ApplicationCommandData()
+	// options := data.Options
+	interactionMember := i.Member
+
+	switch data.Name {
+	case "login":
+		log.Printf("user %s is trying to login via the bot", interactionMember.User.Username)
+		c.Login(i)
+
+	case "login-slowly":
+		log.Printf("user %s is trying to login via the bot using deferred login", interactionMember.User.Username)
+		c.LoginSlowly(i, "After waiting... here's your login link: http://localhost:5173/", true, 3*time.Second)
+
+	case "create-profile":
+		log.Printf("user %s is trying to signup via the bot", interactionMember.User.Username)
+		c.Signup(i)
+	}
+}
+
+func (c *CommandHandler) Initialize() {
+	err := c.Disc.RegisterCommandDefinition(LoginCommand)
+	if err != nil {
+		log.Println("Whilst adding Login command: ", err)
+	}
+	err = c.Disc.RegisterCommandDefinition(LoginDeferredCommand)
+	if err != nil {
+		log.Println("Whilst adding Login Slowly command: ", err)
+	}
+	err = c.Disc.RegisterCommandDefinition(SignupCommand)
+	if err != nil {
+		log.Println("Whilst adding Signup command: ", err)
+	}
+
+	c.Disc.RegisterCommandHandler(c.RegularCommands)
+}
+
+var LoginCommand = &discordgo.ApplicationCommand{
+	Name:        "login",
+	Type:        discordgo.ChatApplicationCommand,
+	Description: "Login to the profile page via the bot",
+}
+
+var LoginDeferredCommand = &discordgo.ApplicationCommand{
+	Name:        "login-slowly",
+	Type:        discordgo.ChatApplicationCommand,
+	Description: "Login to the profile page via the bot",
+}
+
+var SignupCommand = &discordgo.ApplicationCommand{
+	Name:        "create-profile",
+	Type:        discordgo.ChatApplicationCommand,
+	Description: "Signup for the profile page via the bot",
 }

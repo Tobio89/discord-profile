@@ -10,6 +10,12 @@ type RPCBroker struct {
 	rpc rpcProvider.RPCAdaptor
 }
 
+func NewRPCBroker(r rpcProvider.RPCAdaptor) *RPCBroker {
+	return &RPCBroker{
+		rpc: r,
+	}
+}
+
 func (r *RPCBroker) Login(payload ports.LoginPayload) (ports.LoginResponse, error) {
 	client, err := r.rpc.Dial()
 	if err != nil {

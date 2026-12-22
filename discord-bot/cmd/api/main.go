@@ -1,19 +1,18 @@
 package main
 
 import (
-	"discord-profile/discord-bot/commands"
 	"discord-profile/discord-bot/config"
+	"discord-profile/discord-bot/internal/adapters"
+	"discord-profile/discord-bot/internal/application"
+	rpcProvider "discord-profile/lib/rpc-provider"
 	"log"
 	"os"
-	"os/signal"
-	"syscall"
 
 	"github.com/bwmarrin/discordgo"
 	"github.com/joho/godotenv"
 )
 
 type App struct {
-	Commands    commands.Commands
 	Initialized bool
 	Config      config.Config
 }
@@ -39,45 +38,16 @@ func main() {
 		GuildID: os.Getenv("GUILD_ID"),
 	}
 
-	bot = createSession(cfg.Token)
+	bot := application.CreateSession(cfg.Token)
+	rpcProvider := rpcProvider.NewRPCProvider("rpc-broker:5001")
+	rpc := adapters.NewRPCBroker(rpcProvider)
 
-	app := App{
-		Config:      cfg,
-		Initialized: false,
-		Commands:    commands.New(bot, &cfg),
-	}
+	disc := adapters.NewDiscordConnection(bot, cfg.Token, cfg.BotID, cfg.GuildID)
 
-	bot.Identify.Intents = discordgo.IntentsGuildMessages | discordgo.IntentsAllWithoutPrivileged | discordgo.IntentMessageContent
+	evt := adapters.NewEventsHandler(disc)
+	cmd := adapters.NewCommandHandler(disc, rpc)
 
-	app.addEventHandlers()
-	app.Commands.InitializeCommands()
+	ProfileBot := application.NewDiscordBot(evt, cmd, bot)
+	ProfileBot.Start()
 
-	log.Println("starting bot session")
-	app.StartSession()
-
-	// Create channel, hold it open
-	sc := make(chan os.Signal, 1)
-	signal.Notify(sc, syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
-	<-sc
-
-	app.Initialized = false
-
-	// Cleanly close down the Discord session.
-	log.Println("discord bot shutting down")
-	bot.Close()
-}
-
-func createSession(token string) *discordgo.Session {
-	dg, err := discordgo.New("Bot " + token)
-	if err != nil {
-		log.Panic(err)
-	}
-
-	return dg
-}
-func (app *App) StartSession() {
-	err := bot.Open()
-	if err != nil {
-		log.Panic(err)
-	}
 }
