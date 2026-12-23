@@ -3,7 +3,6 @@ package main
 import (
 	"discord-profile/discord-bot/config"
 	"discord-profile/discord-bot/internal/adapters"
-	"discord-profile/discord-bot/internal/application"
 	rpcProvider "discord-profile/lib/rpc-provider"
 	"log"
 	"os"
@@ -38,16 +37,16 @@ func main() {
 		GuildID: os.Getenv("GUILD_ID"),
 	}
 
-	bot := application.CreateSession(cfg.Token)
+	disc := adapters.NewDiscordConnection(cfg.Token, cfg.BotID, cfg.GuildID)
+
 	rpcProvider := rpcProvider.NewRPCProvider("rpc-broker:5001")
 	rpc := adapters.NewRPCBroker(rpcProvider)
-
-	disc := adapters.NewDiscordConnection(bot, cfg.Token, cfg.BotID, cfg.GuildID)
 
 	evt := adapters.NewEventsHandler(disc)
 	cmd := adapters.NewCommandHandler(disc, rpc)
 
-	ProfileBot := application.NewDiscordBot(evt, cmd, bot)
-	ProfileBot.Start()
+	evt.Initialize()
+	cmd.Initialize()
 
+	disc.Start()
 }

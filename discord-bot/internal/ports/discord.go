@@ -9,6 +9,7 @@ type DiscordConnector interface {
 	RespondBasic(*discordgo.Interaction, *discordgo.InteractionResponse) error
 	EditPost(*discordgo.Interaction, *discordgo.WebhookEdit) (*discordgo.Message, error)
 	SendMessage(channel string, content string)
+	Start()
 }
 
 type ServerID struct {
