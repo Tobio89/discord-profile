@@ -1,10 +1,9 @@
-package adapters
+package discord
 
 import (
+	"discord-profile/discord-bot/internal/application"
+	"fmt"
 	"log"
-	"os"
-	"os/signal"
-	"syscall"
 
 	"github.com/bwmarrin/discordgo"
 )
@@ -16,13 +15,17 @@ type BotIdentity struct {
 }
 
 type DiscordConnection struct {
-	Bot      *discordgo.Session
-	Identity BotIdentity
+	Bot               *discordgo.Session
+	Identity          BotIdentity
+	Auth              application.AuthManager
+	announceChannelID string
 }
 
-func NewDiscordConnection(token string, botID string, guildID string) *DiscordConnection {
+func NewDiscordConnection(token string, botID string, guildID string, announceChannelID string, auth application.AuthManager) *DiscordConnection {
 	return &DiscordConnection{
-		Bot: createSession(token),
+		Bot:               createSession(token),
+		Auth:              auth,
+		announceChannelID: announceChannelID,
 		Identity: BotIdentity{
 			Token:   token,
 			BotID:   botID,
@@ -32,14 +35,25 @@ func NewDiscordConnection(token string, botID string, guildID string) *DiscordCo
 
 }
 
-func (d *DiscordConnection) Start() {
+func (d *DiscordConnection) Start() error {
 	d.handleIntents()
-	err := d.openSession()
 
-	if err != nil {
-		log.Panic(err)
+	if err := d.registerEvents(); err != nil {
+		return fmt.Errorf("register Discord events: %w", err)
 	}
-	d.serve()
+	if err := d.registerCommands(); err != nil {
+		return fmt.Errorf("register Discord commands: %w", err)
+	}
+
+	if err := d.openSession(); err != nil {
+		return fmt.Errorf("open Discord session: %w", err)
+	}
+
+	return nil
+}
+
+func (d *DiscordConnection) Stop() error {
+	return d.Bot.Close()
 }
 
 func (d *DiscordConnection) RespondBasic(i *discordgo.Interaction, resp *discordgo.InteractionResponse) error {
@@ -49,8 +63,9 @@ func (d *DiscordConnection) EditPost(i *discordgo.Interaction, edit *discordgo.W
 	return d.Bot.InteractionResponseEdit(i, edit)
 }
 
-func (d *DiscordConnection) SendMessage(channel, content string) {
-	d.Bot.ChannelMessageSend(channel, content)
+func (d *DiscordConnection) SendMessage(channel, content string) error {
+	_, err := d.Bot.ChannelMessageSend(channel, content)
+	return err
 }
 
 func (d *DiscordConnection) RegisterCommandDefinition(cmd *discordgo.ApplicationCommand) error {
@@ -72,20 +87,6 @@ func (d *DiscordConnection) handleIntents() {
 
 func (d *DiscordConnection) openSession() error {
 	return d.Bot.Open()
-}
-
-func (d *DiscordConnection) serve() {
-	defer d.Bot.Close()
-	// Create channel, hold it open
-	sc := make(chan os.Signal, 1)
-	defer signal.Stop(sc)
-
-	signal.Notify(sc, syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
-
-	<-sc
-
-	// Cleanly close down the Discord session.
-	log.Println("discord bot shutting down")
 }
 
 func createSession(token string) *discordgo.Session {

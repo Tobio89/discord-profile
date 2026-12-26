@@ -1,7 +1,8 @@
 package config
 
 type Config struct {
-	Token   string
-	BotID   string
-	GuildID string
+	Token             string
+	BotID             string
+	GuildID           string
+	AnnounceChannelID string
 }

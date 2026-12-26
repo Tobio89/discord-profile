@@ -3,20 +3,16 @@ package main
 import (
 	"discord-profile/discord-bot/config"
 	"discord-profile/discord-bot/internal/adapters"
+	"discord-profile/discord-bot/internal/adapters/discord"
+	"discord-profile/discord-bot/internal/application"
 	rpcProvider "discord-profile/lib/rpc-provider"
 	"log"
 	"os"
+	"os/signal"
+	"syscall"
 
-	"github.com/bwmarrin/discordgo"
 	"github.com/joho/godotenv"
 )
-
-type App struct {
-	Initialized bool
-	Config      config.Config
-}
-
-var bot *discordgo.Session
 
 func init() {
 	token := os.Getenv("BOT_TOKEN")
@@ -32,21 +28,31 @@ func main() {
 	log.Println("# discord bot")
 
 	cfg := config.Config{
-		Token:   os.Getenv("BOT_TOKEN"),
-		BotID:   os.Getenv("BOT_ID"),
-		GuildID: os.Getenv("GUILD_ID"),
+		Token:             os.Getenv("BOT_TOKEN"),
+		BotID:             os.Getenv("BOT_ID"),
+		GuildID:           os.Getenv("GUILD_ID"),
+		AnnounceChannelID: os.Getenv("ANNOUNCE_CHANNEL_ID"),
 	}
-
-	disc := adapters.NewDiscordConnection(cfg.Token, cfg.BotID, cfg.GuildID)
 
 	rpcProvider := rpcProvider.NewRPCProvider("rpc-broker:5001")
 	rpc := adapters.NewRPCBroker(rpcProvider)
 
-	evt := adapters.NewEventsHandler(disc)
-	cmd := adapters.NewCommandHandler(disc, rpc)
+	auth := application.NewAuthService(rpc)
 
-	evt.Initialize()
-	cmd.Initialize()
+	disc := discord.NewDiscordConnection(cfg.Token, cfg.BotID, cfg.GuildID, cfg.AnnounceChannelID, auth)
 
-	disc.Start()
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(signals)
+
+	if err := disc.Start(); err != nil {
+		log.Fatalf("failed to start Discord adapter: %v", err)
+	}
+
+	<-signals
+	log.Println("discord bot shutting down")
+
+	if err := disc.Stop(); err != nil {
+		log.Printf("failed to stop Discord adapter: %v", err)
+	}
 }
