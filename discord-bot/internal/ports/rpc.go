@@ -8,7 +8,6 @@ type RPCBroker interface {
 type LoginPayload struct {
 	Username string
 	ID       string
-	Token    string
 	Nickname string
 }
 
@@ -24,7 +23,6 @@ type LoginResponse struct {
 type SignupPayload struct {
 	Username string
 	ID       string
-	Token    string
 	Nickname string
 }
 

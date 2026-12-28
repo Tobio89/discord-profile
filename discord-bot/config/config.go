@@ -5,4 +5,5 @@ type Config struct {
 	BotID             string
 	GuildID           string
 	AnnounceChannelID string
+	RPCAddress        string
 }

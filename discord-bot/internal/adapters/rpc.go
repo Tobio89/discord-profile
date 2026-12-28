@@ -10,6 +10,8 @@ type RPCBroker struct {
 	rpc rpcProvider.RPCAdaptor
 }
 
+var _ ports.RPCBroker = (*RPCBroker)(nil)
+
 func NewRPCBroker(r rpcProvider.RPCAdaptor) *RPCBroker {
 	return &RPCBroker{
 		rpc: r,
@@ -20,7 +22,7 @@ func (r *RPCBroker) Login(payload ports.LoginPayload) (ports.LoginResponse, erro
 	client, err := r.rpc.Dial()
 	if err != nil {
 		log.Println("while dialing RPC server: ", err)
-		return ports.LoginResponse{Success: false, Message: "unable to connect to auth"}, err
+		return ports.LoginResponse{}, err
 	}
 	defer client.Close()
 
@@ -29,7 +31,7 @@ func (r *RPCBroker) Login(payload ports.LoginPayload) (ports.LoginResponse, erro
 	err = client.Call("RPCServer.RequestLogin", payload, &result)
 	if err != nil {
 		log.Println("while calling RPC: ", err)
-		return ports.LoginResponse{Success: false, Message: "unable to login"}, err
+		return ports.LoginResponse{}, err
 	}
 
 	log.Println("response from RPC: ", result)
