@@ -2,7 +2,10 @@ package main
 
 import (
 	"database/sql"
-	"discord-profile/userdata-service/data"
+	"discord-profile/userdata-service/internal/adapters/data"
+	rpcAdaptor "discord-profile/userdata-service/internal/adapters/rpc"
+	"discord-profile/userdata-service/internal/application"
+	"discord-profile/userdata-service/internal/ports"
 	"fmt"
 	"log"
 	"net"
@@ -22,7 +25,8 @@ const connectionRetryLimit = 10
 var connectionRetryCount int64
 
 type Config struct {
-	Repo data.Repository
+	Repo        ports.Repository
+	UserService ports.UserDataProvider
 }
 
 var app Config
@@ -37,8 +41,10 @@ func main() {
 	}
 
 	app.setupRepo(dbConnection)
+	app.setupUserdata()
 
-	err := rpc.Register(new(RPCServer))
+	rpcServer := rpcAdaptor.NewRPCServer(app.UserService)
+	err := rpc.Register(rpcServer)
 	if err != nil {
 		log.Panicln("Error registering RPC server: ", err)
 	}
@@ -118,4 +124,9 @@ func connectToDB() *sql.DB {
 func (app *Config) setupRepo(conn *sql.DB) {
 	db := data.NewPostgresRepository(conn)
 	app.Repo = db
+}
+
+func (app *Config) setupUserdata() {
+	user := application.NewUserDataService(app.Repo)
+	app.UserService = user
 }

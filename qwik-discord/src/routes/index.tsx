@@ -1,11 +1,34 @@
 import { component$ } from "@builder.io/qwik";
-import type { DocumentHead } from "@builder.io/qwik-city";
+import { routeLoader$, type DocumentHead } from "@builder.io/qwik-city";
+
+export const useAuthGuard = routeLoader$(async ({ cookie }) => {
+  const session = cookie.get("session")?.value;
+
+  if (!session) {
+    return false;
+  }
+
+  const res = await fetch("http://localhost:4455/check-token", {
+    headers: {
+      Cookie: `session=${session}`,
+    },
+  });
+
+  if (!res.ok) {
+    return false;
+  }
+
+  return true;
+});
 
 export default component$(() => {
+  const hasLoggedIn = useAuthGuard();
+
   return (
     <>
       <nav class="nav-bar">
         <a href="/">Home</a>
+        {hasLoggedIn.value && <a href="/dashboard">Dashboard</a>}
       </nav>
       <main class="container">
         <h1>Discord Profile</h1>

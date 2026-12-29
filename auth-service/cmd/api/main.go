@@ -2,7 +2,11 @@ package main
 
 import (
 	"database/sql"
-	"discord-profile/auth-service/data"
+	"discord-profile/auth-service/internal/adapters/data"
+	"discord-profile/auth-service/internal/adapters/magiclink"
+	rpcAdaptor "discord-profile/auth-service/internal/adapters/rpc"
+	"discord-profile/auth-service/internal/application"
+	"discord-profile/auth-service/internal/ports"
 	"fmt"
 	"log"
 	"net"
@@ -22,7 +26,8 @@ const connectionRetryLimit = 10
 var connectionRetryCount int64
 
 type Config struct {
-	Repo        data.Repository
+	Repo        ports.Repository
+	AuthService ports.AuthProvider
 	TokenPepper string
 	JWTKey      string
 }
@@ -51,7 +56,12 @@ func main() {
 
 	app.setupRepo(dbConnection)
 
-	err := rpc.Register(new(RPCServer))
+	link := magiclink.NewMagicLink(app.TokenPepper)
+
+	authService := application.NewAuthService(app.Repo, link, app.JWTKey)
+	rpcServer := rpcAdaptor.NewRPCServer(authService)
+
+	err := rpc.Register(rpcServer)
 	if err != nil {
 		log.Panicln("Error registering RPC server: ", err)
 	}

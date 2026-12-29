@@ -1,83 +1,64 @@
 package main
 
 import (
-	"discord-profile/discord-bot/commands"
 	"discord-profile/discord-bot/config"
+	"discord-profile/discord-bot/internal/adapters"
+	"discord-profile/discord-bot/internal/adapters/discord"
+	"discord-profile/discord-bot/internal/application"
+	rpcProvider "discord-profile/lib/rpc-provider"
 	"log"
 	"os"
 	"os/signal"
 	"syscall"
 
-	"github.com/bwmarrin/discordgo"
 	"github.com/joho/godotenv"
 )
-
-type App struct {
-	Commands    commands.Commands
-	Initialized bool
-	Config      config.Config
-}
-
-var bot *discordgo.Session
-
-func init() {
-	token := os.Getenv("BOT_TOKEN")
-	if token == "" {
-		err := godotenv.Load("dev.env")
-		if err != nil {
-			log.Panic("could not load envs")
-		}
-	}
-}
 
 func main() {
 	log.Println("# discord bot")
 
+	if os.Getenv("BOT_TOKEN") == "" {
+		if err := godotenv.Load("dev.env"); err != nil {
+			log.Fatalf("could not load envs: %v", err)
+		}
+	}
+
 	cfg := config.Config{
-		Token:   os.Getenv("BOT_TOKEN"),
-		BotID:   os.Getenv("BOT_ID"),
-		GuildID: os.Getenv("GUILD_ID"),
+		Token:             os.Getenv("BOT_TOKEN"),
+		BotID:             os.Getenv("BOT_ID"),
+		GuildID:           os.Getenv("GUILD_ID"),
+		AnnounceChannelID: os.Getenv("ANNOUNCE_CHANNEL_ID"),
+		RPCAddress:        getenv("RPC_ADDRESS", "rpc-broker:5001"),
 	}
 
-	bot = createSession(cfg.Token)
+	disc, err := discord.NewAdapter(cfg.Token, cfg.BotID, cfg.GuildID)
+	if err != nil {
+		log.Fatal(err)
+	}
+	rpc := adapters.NewRPCBroker(rpcProvider.NewRPCProvider(cfg.RPCAddress))
 
-	app := App{
-		Config:      cfg,
-		Initialized: false,
-		Commands:    commands.New(bot, &cfg),
+	svc := application.NewBotService(disc, rpc, cfg.AnnounceChannelID)
+
+	if err := disc.RegisterCommands(application.Commands); err != nil {
+		log.Fatalf("failed to register commands: %v", err)
+	}
+	if err := disc.Start(svc); err != nil {
+		log.Fatalf("failed to start Discord adapter: %v", err)
 	}
 
-	bot.Identify.Intents = discordgo.IntentsGuildMessages | discordgo.IntentsAllWithoutPrivileged | discordgo.IntentMessageContent
-
-	app.addEventHandlers()
-	app.Commands.InitializeCommands()
-
-	log.Println("starting bot session")
-	app.StartSession()
-
-	// Create channel, hold it open
-	sc := make(chan os.Signal, 1)
-	signal.Notify(sc, syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
-	<-sc
-
-	app.Initialized = false
-
-	// Cleanly close down the Discord session.
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	<-signals
 	log.Println("discord bot shutting down")
-	bot.Close()
+
+	if err := disc.Stop(); err != nil {
+		log.Printf("failed to stop Discord adapter: %v", err)
+	}
 }
 
-func createSession(token string) *discordgo.Session {
-	dg, err := discordgo.New("Bot " + token)
-	if err != nil {
-		log.Panic(err)
+func getenv(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
 	}
-
-	return dg
-}
-func (app *App) StartSession() {
-	err := bot.Open()
-	if err != nil {
-		log.Panic(err)
-	}
+	return fallback
 }

@@ -1,6 +1,10 @@
 package main
 
 import (
+	rpcProvider "discord-profile/lib/rpc-provider"
+	"discord-profile/rpc-broker/internal/adapters/gateway"
+	rpcAdaptor "discord-profile/rpc-broker/internal/adapters/rpc"
+	"discord-profile/rpc-broker/internal/application"
 	"fmt"
 	"log"
 	"net"
@@ -8,7 +12,8 @@ import (
 )
 
 const rpcPort = "5001"
-const httpPort = "4455"
+const authServiceAddress = "auth-service:5001"
+const userdataServiceAddress = "userdata-service:5005"
 
 type Config struct{}
 
@@ -16,7 +21,14 @@ func main() {
 
 	app := Config{}
 
-	err := rpc.Register(new(RPCServer))
+	authGateway := gateway.NewAuthGateway(rpcProvider.NewRPCProvider(authServiceAddress))
+	userdataGateway := gateway.NewUserdataGateway(rpcProvider.NewRPCProvider(userdataServiceAddress))
+
+	broker := application.NewBroker(authGateway, userdataGateway)
+
+	rpcServer := rpcAdaptor.NewRPCServer(broker)
+
+	err := rpc.Register(rpcServer)
 	if err != nil {
 		log.Panicln("Error registering RPC server: ", err)
 	}
