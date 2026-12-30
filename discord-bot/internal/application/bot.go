@@ -59,9 +59,10 @@ func (s *BotService) login(req ports.CommandRequest) {
 	}
 
 	res, err := s.rpc.Login(ports.LoginPayload{
-		Username: req.User.Username,
-		ID:       req.User.ID,
-		Nickname: req.User.DisplayName,
+		Username:  req.User.Username,
+		ID:        req.User.ID,
+		Nickname:  req.User.DisplayName,
+		AvatarURL: req.User.AvatarURL,
 	})
 	if err != nil || res.Error {
 		log.Printf("login RPC failed: err=%v resError=%v", err, res.Error)

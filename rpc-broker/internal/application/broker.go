@@ -17,7 +17,7 @@ func NewBroker(auth ports.AuthGateway, userdata ports.UserdataGateway) *Broker {
 	}
 }
 
-func (b *Broker) Login(username, id, token, nickname string) (ports.LoginResult, error) {
+func (b *Broker) Login(username, id, token, nickname, avatarURL string) (ports.LoginResult, error) {
 	log.Println("broker: received login request for user:", username)
 
 	loginRequest := ports.LoginRequest{
@@ -55,6 +55,8 @@ func (b *Broker) Login(username, id, token, nickname string) (ports.LoginResult,
 	if err != nil {
 		return ports.LoginResult{}, err
 	}
+
+	// sync Avatar
 
 	result := ports.LoginResult{
 		Success:        loginResponse.Success,

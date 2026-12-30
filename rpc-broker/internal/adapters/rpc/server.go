@@ -38,7 +38,9 @@ func (r *RPCServer) RequestLogin(payload RPCLoginPayload, resp *RPCLoginAndProfi
 	result, err := r.Service.Login(payload.Username,
 		payload.ID,
 		payload.Token,
-		payload.Nickname)
+		payload.Nickname,
+		payload.AvatarURL,
+	)
 	if err != nil {
 		log.Println("error while requesting login:", err)
 		return err

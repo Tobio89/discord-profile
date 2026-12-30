@@ -6,9 +6,10 @@ type RPCBroker interface {
 }
 
 type LoginPayload struct {
-	Username string
-	ID       string
-	Nickname string
+	Username  string
+	ID        string
+	Nickname  string
+	AvatarURL string
 }
 
 type LoginResponse struct {

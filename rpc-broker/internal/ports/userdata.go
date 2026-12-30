@@ -2,6 +2,7 @@ package ports
 
 type UserdataGateway interface {
 	SyncProfile(request NewProfileRequest) (NewProfileResponse, error)
+	// SyncAvatar()
 }
 
 type NewProfileRequest struct {

@@ -36,6 +36,7 @@ func (a *Adapter) Start(h ports.BotHandler) error {
 				ID:          i.Member.User.ID,
 				Username:    i.Member.User.Username,
 				DisplayName: i.Member.DisplayName(),
+				AvatarURL:   i.Member.User.AvatarURL(""),
 			},
 			Responder: &interactionResponder{s: s, i: i.Interaction},
 		})
@@ -72,6 +73,10 @@ func (a *Adapter) RegisterCommands(defs []ports.CommandDef) error {
 		}
 	}
 	return nil
+}
+
+func (a *Adapter) GetUserAvatar(user *discordgo.User) string {
+	return user.AvatarURL("")
 }
 
 type interactionResponder struct {

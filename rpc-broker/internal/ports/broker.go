@@ -1,7 +1,7 @@
 package ports
 
 type BrokerService interface {
-	Login(username, id, token, nickname string) (LoginResult, error)
+	Login(username, id, token, nickname, avatarURL string) (LoginResult, error)
 	Signup(username, id, token, nickname string) (SignupResult, error)
 }
 

@@ -5,6 +5,7 @@ type User struct {
 	ID          string
 	Username    string
 	DisplayName string
+	AvatarURL   string
 }
 
 // Responder replies to one specific interaction. The adapter binds it to the

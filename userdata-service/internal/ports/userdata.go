@@ -5,6 +5,7 @@ import "time"
 type UserDataProvider interface {
 	GetMyProfile(payload GetMyProfilePayload) (GetMyProfileResponse, error)
 	PutMyProfile(payload PutMyProfilePayload) (PutMyProfileResponse, error)
+	GetUserAvatar(payload GetUserAvatarPayload) (GetUserAvatarResponse, error)
 }
 
 type GetMyProfilePayload struct {
@@ -30,4 +31,12 @@ type PutMyProfilePayload struct {
 type PutMyProfileResponse struct {
 	ProfileExists bool
 	Created       bool
+}
+
+type GetUserAvatarPayload struct {
+	UserID string
+}
+
+type GetUserAvatarResponse struct {
+	AvatarURL string
 }

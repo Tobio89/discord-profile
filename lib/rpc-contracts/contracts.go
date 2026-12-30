@@ -7,10 +7,11 @@ type Payload struct {
 }
 
 type LoginPayload struct {
-	Username string
-	ID       string
-	Token    string
-	Nickname string
+	Username  string
+	ID        string
+	Token     string
+	Nickname  string
+	AvatarURL string
 }
 
 type LoginResponse struct {
