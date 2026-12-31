@@ -73,8 +73,6 @@ func (u *PostgresRepository) CreateOrUpdateNewProfile(newProfile ports.CreatePro
 	}
 }
 
-// Creates a new profile in the database, or updates the nickname field
-// Does not modify any other field.
 func (u *PostgresRepository) GetMyProfile(userID string) (ports.Profile, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
 	defer cancel()
@@ -97,6 +95,76 @@ func (u *PostgresRepository) GetMyProfile(userID string) (ports.Profile, error) 
 		&result.Location,
 		&result.AboutMe,
 		&result.UpdatedAt,
+	)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return result, fmt.Errorf("No user matching %s", userID)
+	}
+
+	if err != nil {
+		return result, fmt.Errorf("Error while finding user profile: %w", err)
+	}
+
+	return result, nil
+}
+
+// Creates a new avatar in the database, or updates the avatar URL field
+func (u *PostgresRepository) CreateOrUpdateUserAvatar(avatar ports.CreateAvatarRequest) (ports.CreateAvatarResult, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
+	defer cancel()
+
+	var wasInserted bool
+	result := ports.CreateAvatarResult{}
+	stmt := `
+       INSERT INTO user_avatars (user_id, avatar_url)
+       VALUES ($1, $2)
+       ON CONFLICT (user_id)
+       DO UPDATE SET avatar_url = EXCLUDED.avatar_url
+       WHERE user_avatars.avatar_url IS DISTINCT FROM EXCLUDED.avatar_url
+       RETURNING (xmax = 0) AS was_inserted;
+   `
+
+	err := u.Conn.QueryRowContext(ctx, stmt,
+		avatar.UserID,
+		avatar.AvatarURL,
+	).Scan(&wasInserted)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		// Profile existed and discord_nick was unchanged.
+		result.Created = false
+		result.Updated = false
+		return result, nil
+	}
+
+	if err != nil {
+		return result, fmt.Errorf("upsert user profile: %w", err)
+	}
+
+	if wasInserted {
+		// New profile
+		result.Created = true
+		result.Updated = false
+		return result, nil
+	} else {
+		// Existing profile updated.
+		result.Created = false
+		result.Updated = true
+		return result, nil
+	}
+}
+
+func (u *PostgresRepository) GetUserAvatar(userID string) (ports.Avatar, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
+	defer cancel()
+
+	result := ports.Avatar{}
+	stmt := `
+		SELECT user_id, avatar_url FROM user_avatars WHERE user_id = $1
+	`
+
+	err := u.Conn.QueryRowContext(ctx, stmt, userID).Scan(
+		&result.UserID,
+		&result.AvatarURL,
 	)
 
 	if errors.Is(err, sql.ErrNoRows) {

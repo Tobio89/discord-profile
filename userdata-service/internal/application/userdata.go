@@ -80,7 +80,7 @@ func (u *UserData) PutMyProfile(payload ports.PutMyProfilePayload) (ports.PutMyP
 }
 
 func (u *UserData) GetUserAvatar(payload ports.GetUserAvatarPayload) (ports.GetUserAvatarResponse, error) {
-	// log.Println("[GET AVATAR] received request for user: ", payload.UserID)
+	log.Println("[GET AVATAR] received request for user: ", payload.UserID)
 
 	// dbResult, err := u.Repo.CreateOrUpdateNewProfile()
 
@@ -94,6 +94,27 @@ func (u *UserData) GetUserAvatar(payload ports.GetUserAvatarPayload) (ports.GetU
 	// }
 
 	return ports.GetUserAvatarResponse{
-		AvatarURL: "a",
+		AvatarURL: "placeholder",
+	}, nil
+}
+
+func (u *UserData) PutUserAvatar(payload ports.PutUserAvatarPayload) (ports.PutUserAvatarResponse, error) {
+	log.Println("[PUT AVATAR] received request for user: ", payload.UserID)
+
+	// dbResult, err := u.Repo.CreateOrUpdateNewProfile()
+
+	// if err != nil {
+	// 	log.Println("[GET AVATAR] error getting avatar: ", err.Error())
+	// 	result := ports.PutMyProfileResponse{
+	// 		ProfileExists: false,
+	// 		Created:       false,
+	// 	}
+	// 	return result, err
+	// }
+
+	return ports.PutUserAvatarResponse{
+		Error:   false,
+		Created: false,
+		Updated: false,
 	}, nil
 }

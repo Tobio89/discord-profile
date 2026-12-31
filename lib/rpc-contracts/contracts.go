@@ -95,3 +95,23 @@ type UserMyProfileResponse struct {
 	AboutMe     string
 	UpdatedAt   time.Time
 }
+
+type UserGetAvatarPayload struct {
+	UserID string
+}
+
+type UserGetAvatarResponse struct {
+	Error     bool
+	AvatarURL string
+}
+
+type UserSyncAvatarPayload struct {
+	UserID    string
+	AvatarURL string
+}
+
+type UserSyncAvatarResponse struct {
+	Error   bool
+	Created bool
+	Updated bool
+}

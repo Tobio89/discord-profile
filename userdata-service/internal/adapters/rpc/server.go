@@ -11,8 +11,15 @@ type RPCServer struct {
 
 type RPCMyProfilePayload = rpccontracts.UserMyProfilePayload
 type RPCMyProfileResponse = rpccontracts.UserMyProfileResponse
+
 type RPCCreateProfilePayload = rpccontracts.CreateProfilePayload
 type RPCCreateProfileResponse = rpccontracts.CreateProfileResponse
+
+type RPCGetAvatarPayload = rpccontracts.UserGetAvatarPayload
+type RPCGetAvatarResponse = rpccontracts.UserGetAvatarResponse
+
+type RPCSyncAvatarPayload = rpccontracts.UserSyncAvatarPayload
+type RPCSyncAvatarResponse = rpccontracts.UserSyncAvatarResponse
 
 func NewRPCServer(userData ports.UserDataProvider) *RPCServer {
 	return &RPCServer{
@@ -50,6 +57,38 @@ func (r *RPCServer) CreateProfile(payload RPCCreateProfilePayload, resp *RPCCrea
 	*resp = RPCCreateProfileResponse{
 		ProfileExists: response.ProfileExists,
 		Created:       response.Created,
+	}
+
+	return err
+}
+
+func (r *RPCServer) GetAvatar(payload RPCGetAvatarPayload, resp *RPCGetAvatarResponse) error {
+	getPayload := ports.GetUserAvatarPayload{
+		UserID: payload.UserID,
+	}
+
+	response, err := r.UserData.GetUserAvatar(getPayload)
+
+	*resp = RPCGetAvatarResponse{
+		Error:     err != nil,
+		AvatarURL: response.AvatarURL,
+	}
+
+	return err
+}
+
+func (r *RPCServer) SyncAvatar(payload RPCSyncAvatarPayload, resp *RPCSyncAvatarResponse) error {
+	putPayload := ports.PutUserAvatarPayload{
+		UserID:    payload.UserID,
+		AvatarURL: payload.AvatarURL,
+	}
+
+	response, err := r.UserData.PutUserAvatar(putPayload)
+
+	*resp = RPCSyncAvatarResponse{
+		Error:   response.Error,
+		Created: response.Created,
+		Updated: response.Updated,
 	}
 
 	return err

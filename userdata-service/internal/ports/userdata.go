@@ -6,6 +6,7 @@ type UserDataProvider interface {
 	GetMyProfile(payload GetMyProfilePayload) (GetMyProfileResponse, error)
 	PutMyProfile(payload PutMyProfilePayload) (PutMyProfileResponse, error)
 	GetUserAvatar(payload GetUserAvatarPayload) (GetUserAvatarResponse, error)
+	PutUserAvatar(payload PutUserAvatarPayload) (PutUserAvatarResponse, error)
 }
 
 type GetMyProfilePayload struct {
@@ -39,4 +40,14 @@ type GetUserAvatarPayload struct {
 
 type GetUserAvatarResponse struct {
 	AvatarURL string
+}
+type PutUserAvatarPayload struct {
+	UserID    string
+	AvatarURL string
+}
+
+type PutUserAvatarResponse struct {
+	Error   bool
+	Created bool
+	Updated bool
 }

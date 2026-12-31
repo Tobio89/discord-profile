@@ -5,6 +5,8 @@ import "time"
 type Repository interface {
 	CreateOrUpdateNewProfile(newProfile CreateProfileRequest) (CreateProfileResult, error)
 	GetMyProfile(userID string) (Profile, error)
+	CreateOrUpdateUserAvatar(avatar CreateAvatarRequest) (CreateAvatarResult, error)
+	GetUserAvatar(userID string) (Avatar, error)
 }
 
 type Profile struct {
@@ -23,6 +25,21 @@ type CreateProfileRequest struct {
 }
 
 type CreateProfileResult struct {
+	Created bool
+	Updated bool
+}
+
+type Avatar struct {
+	UserID    string `json:"user_id"`
+	AvatarURL string `json:"avatar_url"`
+}
+
+type CreateAvatarRequest struct {
+	UserID    string
+	AvatarURL string
+}
+
+type CreateAvatarResult struct {
 	Created bool
 	Updated bool
 }
