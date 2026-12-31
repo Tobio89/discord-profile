@@ -1,8 +1,11 @@
 package ports
 
+/*
+This port provides actions to the main app, which will be forwarded to userdata-service
+*/
 type UserdataGateway interface {
 	SyncProfile(request NewProfileRequest) (NewProfileResponse, error)
-	// SyncAvatar()
+	SyncAvatar(userID, avatarURL string) (SyncAvatarResponse, error)
 }
 
 type NewProfileRequest struct {
@@ -14,4 +17,10 @@ type NewProfileRequest struct {
 type NewProfileResponse struct {
 	ProfileExists bool
 	Created       bool
+}
+
+type SyncAvatarResponse struct {
+	Error   bool
+	Created bool
+	Updated bool
 }

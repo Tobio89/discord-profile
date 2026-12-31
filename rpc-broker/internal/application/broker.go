@@ -56,7 +56,13 @@ func (b *Broker) Login(username, id, token, nickname, avatarURL string) (ports.L
 		return ports.LoginResult{}, err
 	}
 
-	// sync Avatar
+	// Sync the user's avatar
+	avatarResponse, err := b.Userdata.SyncAvatar(id, avatarURL)
+
+	if err != nil {
+		// TODO: extend this result with an avatar status field
+		return ports.LoginResult{}, err
+	}
 
 	result := ports.LoginResult{
 		Success:        loginResponse.Success,
@@ -65,6 +71,7 @@ func (b *Broker) Login(username, id, token, nickname, avatarURL string) (ports.L
 		Message:        loginResponse.Message,
 		ProfileExists:  profileResponse.ProfileExists,
 		ProfileCreated: profileResponse.Created,
+		AvatarUpdated:  avatarResponse.Updated,
 	}
 
 	return result, nil
