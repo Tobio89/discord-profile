@@ -15,6 +15,9 @@ type PostgresRepository struct {
 	Conn *sql.DB
 }
 
+// Compile-time check that this adapter implements the interface
+var _ ports.Repository = (*PostgresRepository)(nil)
+
 func NewPostgresRepository(conn *sql.DB) *PostgresRepository {
 	return &PostgresRepository{
 		Conn: conn,

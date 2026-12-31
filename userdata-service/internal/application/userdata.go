@@ -82,39 +82,42 @@ func (u *UserData) PutMyProfile(payload ports.PutMyProfilePayload) (ports.PutMyP
 func (u *UserData) GetUserAvatar(payload ports.GetUserAvatarPayload) (ports.GetUserAvatarResponse, error) {
 	log.Println("[GET AVATAR] received request for user: ", payload.UserID)
 
-	// dbResult, err := u.Repo.CreateOrUpdateNewProfile()
+	dbResult, err := u.Repo.GetUserAvatar(payload.UserID)
 
-	// if err != nil {
-	// 	log.Println("[GET AVATAR] error getting avatar: ", err.Error())
-	// 	result := ports.PutMyProfileResponse{
-	// 		ProfileExists: false,
-	// 		Created:       false,
-	// 	}
-	// 	return result, err
-	// }
+	if err != nil {
+		log.Println("[GET AVATAR] error getting avatar: ", err.Error())
+		result := ports.GetUserAvatarResponse{
+			AvatarURL: "",
+		}
+		return result, err
+	}
 
 	return ports.GetUserAvatarResponse{
-		AvatarURL: "placeholder",
+		AvatarURL: dbResult.AvatarURL,
 	}, nil
 }
 
 func (u *UserData) PutUserAvatar(payload ports.PutUserAvatarPayload) (ports.PutUserAvatarResponse, error) {
 	log.Println("[PUT AVATAR] received request for user: ", payload.UserID)
 
-	// dbResult, err := u.Repo.CreateOrUpdateNewProfile()
+	dbResult, err := u.Repo.CreateOrUpdateUserAvatar(ports.CreateAvatarRequest{
+		UserID:    payload.UserID,
+		AvatarURL: payload.AvatarURL,
+	})
 
-	// if err != nil {
-	// 	log.Println("[GET AVATAR] error getting avatar: ", err.Error())
-	// 	result := ports.PutMyProfileResponse{
-	// 		ProfileExists: false,
-	// 		Created:       false,
-	// 	}
-	// 	return result, err
-	// }
+	if err != nil {
+		log.Println("[PUT AVATAR] error syncing avatar: ", err.Error())
+		result := ports.PutUserAvatarResponse{
+			Error:   true,
+			Updated: false,
+			Created: false,
+		}
+		return result, err
+	}
 
 	return ports.PutUserAvatarResponse{
 		Error:   false,
-		Created: false,
-		Updated: false,
+		Created: dbResult.Created,
+		Updated: dbResult.Updated,
 	}, nil
 }
